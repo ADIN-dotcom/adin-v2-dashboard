@@ -4755,8 +4755,8 @@ function renderSocieteGroup(r, savedAt) {
       <div class="card-title"><span>Групповой отчёт Société · ${a.group_size || 0} участников · гибрид ${V['societe-hybrid-2026-10'] || 0}, прежняя ${V['societe-online-v1'] || 0}</span>
         <span style="font-weight:400;font-size:12px;color:var(--ink-faint)">${savedAt ? 'от ' + fmtDate(savedAt) : ''}</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
-        <button class="btn btn-ghost btn-sm" onclick="downloadSocieteGroupPdf('facilitator')">📄 PDF фасилитатору</button>
-        <button class="btn btn-ghost btn-sm" onclick="downloadSocieteGroupPdf('group')">📄 PDF для группы</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadSocieteGroupPdf('facilitator')" title="Весь отчёт: общая часть и часть для ведущего за разделителем — полный сводный образ с цитатами, голоса группы, ответ руководителя, редкие ответы, коды участников. Страницы до разделителя можно печатать для группы.">📄 PDF фасилитатору</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadSocieteGroupPdf('group')" title="Только общая часть, без материалов ведущего: без дословных цитат, без единичных ответов и без кодов участников — никто не узнает себя или соседа.">📄 PDF для группы</button>
         <button class="btn btn-ghost btn-sm" onclick="downloadSocieteStrategyJson()">{ } JSON для сессии</button>
       </div>
       ${checks.length ? `<div style="padding:10px 14px;background:var(--danger-subtle);border-left:3px solid var(--red);font-size:13px;margin-bottom:14px"><strong>⚠ Проверить текст:</strong> числа, которых нет в своде — ${checks.map(p => socEsc(p.found)).join('; ')}</div>` : ''}
