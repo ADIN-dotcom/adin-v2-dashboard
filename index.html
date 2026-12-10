@@ -371,6 +371,60 @@ td>.btn+.btn{margin-left:4px}
 .ss-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-3);margin-bottom:8px}
 .ss-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 @media (max-width:640px){.ss-slot{grid-template-columns:1fr;gap:2px}.ss-slot .t{padding-top:0}}
+/* Нарратив бренда · Первое лицо (FP) */
+.fp-grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+.fp-note{font-size:12px;color:var(--ink-3);line-height:1.5;margin:0 0 10px}
+.fp-warn{font-size:13px;line-height:1.5;background:var(--warning-subtle);color:var(--ink-2);border:1px solid var(--warning);border-radius:var(--radius);padding:10px 12px;margin-top:14px}
+.fp-route{font-size:22px;font-weight:600;color:var(--ink);margin:2px 0 6px}
+.fp-card p{font-size:13px;line-height:1.55;color:var(--ink-2)}
+.fp-card h4{font-size:12px;font-weight:600;color:var(--ink-3);margin:18px 0 8px}
+.fp-grid>div>h4:first-child{margin-top:0}
+.fp-axis{position:relative;height:104px;margin:0 8px}
+.fp-axis .ln{position:absolute;left:0;right:0;top:48px;height:4px;border-radius:2px;background:var(--border-strong)}
+.fp-axis .z{position:absolute;top:64px;font-size:12px;color:var(--ink-3);width:33%;line-height:1.35}
+.fp-axis .mk{position:absolute;top:12px;transform:translateX(-50%);text-align:center;font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink)}
+.fp-axis .mk i,.fp-trk i,.fp-lg i{display:block;width:14px;height:14px;border-radius:50%;border:3px solid var(--ink-3);background:var(--bg)}
+.fp-axis .mk i{margin:7px auto 0}
+.fp-axis .mk.tg i,.fp-trk i.w,.fp-lg i.w{background:var(--accent);border-color:var(--accent)}
+.fp-trk i.f,.fp-lg i.f{background:var(--warning);border-color:var(--warning);border-radius:2px}
+.fp-q{margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--border);font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-line}
+.fp-q:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.fp-q cite{display:block;font-style:normal;font-size:12px;color:var(--ink-3);margin-bottom:3px;white-space:normal}
+.fp-prof{display:grid;grid-template-columns:minmax(70px,auto) minmax(120px,1fr) minmax(70px,auto);gap:14px 14px;align-items:center;font-size:13px;max-width:620px}
+.fp-prof .l{text-align:right}
+.fp-trk{position:relative;height:4px;border-radius:2px;background:var(--border);margin:0 7px}
+.fp-trk i{position:absolute;top:50%;transform:translate(-50%,-50%)}
+.fp-trk i.w{width:10px;height:10px;border:0}
+.fp-trk i.f{width:8px;height:8px;border:0}
+.fp-lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--ink-3);margin-top:14px}
+.fp-lg span{display:inline-flex;align-items:center;gap:6px}
+.fp-lg i{width:12px;height:12px}
+.fp-idx{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px 24px}
+.fp-idx b{display:block;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.fp-idx span{font-size:13px;font-weight:500}
+.fp-bar{height:5px;border-radius:3px;background:var(--border);overflow:hidden;margin:6px 0}
+.fp-bar i{display:block;height:100%;background:var(--accent)}
+.fp-idx small{font-size:11px;color:var(--ink-3);line-height:1.45;display:block}
+.fp-sh{display:grid;grid-template-columns:minmax(120px,200px) 1fr 44px;gap:6px 12px;align-items:center;font-size:13px;max-width:620px}
+.fp-sh b{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.fp-item{padding:12px 0;border-top:1px solid var(--border)}
+.fp-item:first-of-type{border-top:0;padding-top:0}
+.fp-item b{font-size:13px}
+.fp-t{width:100%;border-collapse:collapse;font-size:13px}
+.fp-t th,.fp-t td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.45}
+.fp-t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fp-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 14px;align-items:end}
+.fp-form.wide{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.fp-form .field,.fp-hyp .field{margin:0}
+.fp-card .field label{text-transform:none;letter-spacing:0;font-size:12px;line-height:1.35}
+.fp-hyp{display:grid;grid-template-columns:1fr 160px;gap:10px;align-items:start;margin-bottom:10px}
+.fp-hyp textarea{min-height:58px}
+.fp-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.fp-tabs .btn[aria-pressed=true]{background:var(--accent-subtle);color:var(--accent-text);border-color:var(--accent)}
+.fp-save{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;background:var(--bg);border-top:1px solid var(--border);z-index:2}
+.fp-row{cursor:pointer}
+@media(max-width:640px){.fp-hyp{grid-template-columns:1fr}.fp-prof{gap:14px 8px;font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -407,6 +461,7 @@ td>.btn+.btn{margin-left:4px}
       <div class="sb-link pn" onclick="nav('pn-profiles')" data-page="pn-profiles"><span class="sb-ico">🧠</span> Personne · PN</div>
       <div class="sb-link" onclick="nav('societe')" data-page="societe"><span class="sb-ico">🏛️</span> Société · PN</div>
       <div class="sb-link" onclick="nav('personal-narrative')" data-page="personal-narrative"><span class="sb-ico">🪞</span> Личный нарратив</div>
+      <div class="sb-link" onclick="nav('fp')" data-page="fp"><span class="sb-ico">🏷️</span> Бриф FP</div>
       <div class="sb-section">Сессии</div>
       <div class="sb-link" onclick="nav('strategy')" data-page="strategy"><span class="sb-ico">🧭</span> Стратегическая сессия</div>
       <div class="sb-section">Система</div>
@@ -483,6 +538,7 @@ td>.btn+.btn{margin-left:4px}
               <option value="profils_questionnaire">Personne · PN</option>
               <option value="profils_societe">Société · PN</option>
               <option value="goal_questions">Вопросы о целях компании</option>
+              <option value="brand_fp">Бриф FP</option>
             </select>
           </div>
           <div>
@@ -650,6 +706,24 @@ td>.btn+.btn{margin-left:4px}
         <div id="soc-charts"></div>
         <div id="soc-group-report" style="display:none;margin-bottom:20px"></div>
         <div id="soc-table"><div class="spinner"></div></div>
+      </div>
+
+      <!-- НАРРАТИВ БРЕНДА · ПЕРВОЕ ЛИЦО (FP) -->
+      <div id="page-fp" class="page">
+        <div class="page-header">
+          <div><div class="page-title">Бриф FP</div><div class="page-sub">Нарратив бренда · Первое лицо: владелец без команды. Код на анкету выпускается в разделе «Участники»</div></div>
+        </div>
+        <div id="fp-list"><div class="spinner"></div></div>
+      </div>
+      <div id="page-fp-detail" class="page">
+        <div class="page-header">
+          <div style="display:flex;align-items:center;gap:12px">
+            <button class="btn btn-ghost btn-sm" onclick="nav('fp')">← Назад</button>
+            <div><div class="page-title" id="fp-title">Бриф FP</div><div class="page-sub" id="fp-sub"></div></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" id="fp-actions"></div>
+        </div>
+        <div id="fp-content"><div class="spinner"></div></div>
       </div>
 
       <div id="page-strategy" class="page">
@@ -863,6 +937,7 @@ td>.btn+.btn{margin-left:4px}
         <option value="profils_questionnaire">Personne · PN</option>
         <option value="profils_societe">Société · PN</option>
         <option value="goal_questions">Вопросы о целях компании</option>
+        <option value="brand_fp">Бриф FP</option>
       </select>
     </div>
     <div class="field"><label>Язык теста</label>
@@ -898,6 +973,7 @@ td>.btn+.btn{margin-left:4px}
         <option value="profils_questionnaire">Personne · PN</option>
         <option value="profils_societe">Société · PN</option>
         <option value="goal_questions">Вопросы о целях компании</option>
+        <option value="brand_fp">Бриф FP</option>
       </select>
     </div>
     <!-- Группа нужна вопросам о цели (без неё код не открывается) и SN —
@@ -961,6 +1037,7 @@ td>.btn+.btn{margin-left:4px}
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" class="ui-test" value="profils_questionnaire"> Personne · PN</label>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" class="ui-test" value="profils_societe"> Société · PN</label>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" class="ui-test" value="goal_questions"> Вопросы о целях компании</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" class="ui-test" value="brand_fp"> Бриф FP</label>
       </div>
     </div>
     <div class="field"><label>Группа (необязательно)</label>
@@ -1021,6 +1098,7 @@ td>.btn+.btn{margin-left:4px}
         <option value="profils_questionnaire">Personne · PN</option>
         <option value="profils_societe">Société · PN</option>
         <option value="goal_questions">Вопросы о целях компании</option>
+        <option value="brand_fp">Бриф FP</option>
       </select>
     </div>
     <div class="field"><label>Язык теста</label>
@@ -1209,6 +1287,11 @@ td>.btn+.btn{margin-left:4px}
           <div class="test-type-name">Вопросы о целях компании</div>
           <div class="test-type-desc">Исполнимость</div>
         </button>
+        <button class="test-type-btn" onclick="selectTestType('brand_fp',this)">
+          <div class="test-type-icon">🏷️</div>
+          <div class="test-type-name">Бриф FP</div>
+          <div class="test-type-desc">Нарратив бренда · Первое лицо</div>
+        </button>
         <button class="test-type-btn" onclick="selectTestType('personal_narrative',this)">
   <div class="test-type-icon">🪞</div>
   <div class="test-type-name">Личный нарратив</div>
@@ -1387,6 +1470,7 @@ const TEST_LABELS = {
   profils_societe: 'Société · PN',
   narrative_status: 'Нарр. статус',
   goal_questions: 'Вопросы о целях',
+  brand_fp: 'Бриф FP',
   personal_narrative: 'Личный нарратив'
 };
 const STATUS_LABELS = { pending:'Ожидает', sent:'Отправлен', opened:'Открыт', completed:'Завершён', expired:'Истёк' };
@@ -1435,6 +1519,8 @@ function toggleNav(open) {
 }
 
 function nav(page) {
+  if (FP.dirty && !fpMayLeave()) return; // данные фасилитатора в карточке FP
+  FP.dirty = false;
   toggleNav(false); // на телефоне меню закрывается сразу после выбора раздела
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.sb-link').forEach(l => l.classList.remove('active'));
@@ -1449,6 +1535,7 @@ function nav(page) {
   if (page === 'personal-narrative') loadPersonalNarrativeList();
   if (page === 'narrative-status') loadNarrativeStatus();
   if (page === 'societe') loadSociete();
+  if (page === 'fp') loadFP();
   if (page === 'strategy') loadStrategy();
 }
 
@@ -1566,7 +1653,7 @@ function appendGroupOptions(sel, groups) {
 // Строка «сколько людей завершили каждый тест» на карточке группы.
 const GROUP_TEST_LABELS = [
   ['ni_test', 'TIN'], ['narrative_status', 'SN'], ['profils_questionnaire', 'Personne · PN'],
-  ['profils_societe', 'Société · PN'], ['profils_both', 'PN (оба)'], ['personal_narrative', 'Личный нарратив']
+  ['profils_societe', 'Société · PN'], ['profils_both', 'PN (оба)'], ['personal_narrative', 'Личный нарратив'], ['brand_fp', 'Бриф FP']
 ];
 function groupTestsLine(counts) {
   return GROUP_TEST_LABELS.filter(([type]) => counts && counts[type])
@@ -1985,7 +2072,8 @@ async function openParticipantDetail(id) {
           <span class="badge ${STATUS_BADGES[i.status]||'badge-gray'}">${STATUS_LABELS[i.status]||i.status}</span>
           <span style="font-size:12px;color:var(--ink-faint)">${fmtDate(i.sent_at)}</span>
           ${i.status !== 'completed' ? `<button class="btn btn-ghost-red btn-sm" title="Удалить приглашение" onclick="deleteInvitation(${i.id},${d.id},'${TEST_LABELS[i.test_type]||i.test_type}',\'${i.code||''}\')">🗑</button>` : ''}
-          ${i.status === 'completed' && i.test_type !== 'ni_test' ? `<button class="btn btn-teal btn-sm" onclick="openPNProfile(${i.id},'${(d.name||d.email||'Участник').replace(/'/g,"\\'")}','${d.company||''}')">Профиль</button>` : ''}
+          ${i.status === 'completed' && i.test_type === 'brand_fp' ? `<button class="btn btn-teal btn-sm" onclick="openFPByCode('${i.code||''}')">Бриф</button>` : ''}
+          ${i.status === 'completed' && i.test_type !== 'ni_test' && i.test_type !== 'brand_fp' ? `<button class="btn btn-teal btn-sm" onclick="openPNProfile(${i.id},'${(d.name||d.email||'Участник').replace(/'/g,"\\'")}','${d.company||''}')">Профиль</button>` : ''}
         </div>
       </div>`).join('');
 
@@ -2173,6 +2261,7 @@ const BADGE_TEST_LABELS = {
   ni_test: 'НИ-тест',
   narrative_status: 'Нарр. статус',
   goal_questions: 'Вопросы о целях',
+  brand_fp: 'Бриф FP',
   personal_narrative: 'Личный нарратив',
   profils_questionnaire: 'PN \u00b7 \u043e \u0441\u0435\u0431\u0435',
   profils_societe: 'PN \u00b7 \u043e \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u0438',
@@ -6207,6 +6296,268 @@ async function objLoadAnswers(id) {
       : '<div style="color:var(--ink-faint)">Пока никто не отвечал.</div>');
 }
 
+// ── НАРРАТИВ БРЕНДА · ПЕРВОЕ ЛИЦО (FP) ────────────────────────
+// Показатели, флаги и расхождения считает сервер (services/fp/analyse.py);
+// здесь только показ и ввод данных фасилитатора. Подписи приходят с карточкой.
+const FP = { card: null, n: 1, dirty: false };
+const FP_STATUS = { new: 'Новый', in_work: 'В работе', done: 'Завершён' };
+const FP_ROUTES = { strengthen: 'Укрепление', rewrite: 'Переписывание', relaunch: 'Перезапуск' };
+const FP_HYP = { open: 'Открыта', confirmed: 'Подтверждена', refuted: 'Опровергнута' };
+const FP_INDEXES = [
+  ['BR_FUS', 'Слияние личности и бренда', '67–100 личный бренд, 34–66 бренд с лицом владельца, 0–33 отделяемый'],
+  ['BR_INT', 'Целостность (самооценка)', 'сверить с разрывом Целостности в FAMA'],
+  ['BR_PER', 'Знание восприятия', 'опора на реальные голоса клиентов'],
+  ['BR_PER_EST', 'Ожидаемая сходимость', 'сверить с Индексом FAMA: разница даёт слепую зону'],
+  ['BR_AUT', 'Энергия владельца', 'ниже 40: усталость от бренда'],
+  ['BR_RDY', 'Готовность к изменениям', 'ниже 50 при высокой срочности: риск сопротивления'],
+  ['BR_URG', 'Срочность', 'из вопроса B3'],
+  ['BR_WANT_GAP', 'Расстояние до желаемого', 'по образным парам «хочу» и «сейчас»'],
+  ['BR_IDL', 'Склонность приукрашивать', 'от 75: самооценку читать осторожно'],
+];
+const fpSigned = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+
+async function loadFP() {
+  const box = $('fp-list');
+  box.innerHTML = '<div class="spinner"></div>';
+  const d = await api('/fp/cases'); if (!d) return;
+  if (d.error) { box.innerHTML = `<div class="empty-state"><div class="empty-state-text">${ipEsc(d.error)}</div></div>`; return; }
+  if (!d.length) {
+    box.innerHTML = '<div class="empty-state"><div class="empty-state-text">Заполненных брифов пока нет. Выпустите код с типом «Бриф FP» и передайте его владельцу бренда.</div></div>';
+    return;
+  }
+  box.innerHTML = `<div class="card" style="padding:0"><div class="tbl-wrap"><table>
+    <thead><tr><th>Владелец</th><th>Бренд</th><th>Дата</th><th>Маршрут</th><th>Флаги</th><th>Замеры FAMA</th><th>Статус</th><th></th></tr></thead>
+    <tbody>${d.map(c => `<tr class="fp-row" onclick="openFP(${c.id})">
+      <td><strong>${ipEsc(pTitle(c, (c.invitations[0] || {}).code || 'Без имени'))}</strong>${c.group_name ? `<div class="fp-note" style="margin:0">${ipEsc(c.group_name)}</div>` : ''}</td>
+      <td>${ipEsc(c.case_brand || '—')}</td><td>${fmtDate(c.created_at)}</td>
+      <td>${FP_ROUTES[c.br_route_hyp] || '—'}</td><td>${fmt(c.flags)}</td><td>${c.measures || '—'}</td>
+      <td>${FP_STATUS[c.status] || ''}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openFP(${c.id})">Открыть</button></td></tr>`).join('')}</tbody>
+  </table></div></div>`;
+}
+
+// Несохранённые данные фасилитатора не теряются молча.
+const fpMayLeave = () => !FP.dirty || confirm('Есть несохранённые изменения. Уйти без сохранения?');
+window.addEventListener('beforeunload', e => { if (FP.dirty) e.preventDefault(); });
+
+async function openFP(id) {
+  nav('fp-detail');
+  document.querySelector('[data-page="fp"]').classList.add('active');
+  FP.card = null; FP.dirty = false;
+  $('fp-title').textContent = 'Бриф FP'; $('fp-sub').textContent = ''; $('fp-actions').innerHTML = '';
+  $('fp-content').innerHTML = '<div class="spinner"></div>';
+  const c = await api('/fp/cases/' + id); if (!c) return;
+  if (c.error) { $('fp-content').innerHTML = `<div class="empty-state"><div class="empty-state-text">${ipEsc(c.error)}</div></div>`; return; }
+  FP.card = c; FP.n = Math.max(1, c.measures.length);
+  renderFP();
+}
+
+// Из карточки участника: кейс находится по коду приглашения.
+async function openFPByCode(code) {
+  const d = await api('/fp/cases'); if (!d) return;
+  const c = Array.isArray(d) && d.find(x => x.invitations.some(i => i.code === code));
+  if (c) openFP(c.id); else toast(d.error || 'Бриф по этому коду не найден', true);
+}
+
+// Замер, открытый в форме: сохранённый или новый. Тип SN — из прошлого замера:
+// он относится к владельцу, а не к исследованию FAMA.
+function fpMeasure() {
+  const m = FP.card.measures.find(x => x.n === FP.n);
+  if (m) return m;
+  const prev = FP.card.measures[FP.card.measures.length - 1];
+  return { n: FP.n, measured_on: null, data: prev ? { SN_TYPE: prev.data.SN_TYPE } : {}, dx: {}, dx_core_manual: null, isNew: true };
+}
+
+function renderFP() {
+  const c = FP.card, v = c.analysis.values, t = c.analysis.texts, L = c.labels, a = c.answers;
+  const m = fpMeasure(), e = ipEsc;
+  const owner = pTitle(c, (c.invitations[0] || {}).code || 'Владелец');
+  $('fp-title').textContent = owner + ' · ' + (v.CASE_BRAND || 'бренд не указан');
+  $('fp-sub').textContent = [v.CASE_SECTOR, (L.fields.A6.options || {})[v.CASE_MODEL], fmtDate(c.created_at), 'контур ' + c.contour,
+    'анкета ' + (c.language === 'en' ? 'на английском' : 'на русском')].filter(Boolean).join(' · ');
+  $('fp-actions').innerHTML = `<select aria-label="Статус кейса" onchange="fpSetStatus(this.value)" style="padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);font:inherit;font-size:13px;background:var(--bg);color:var(--ink)">
+      ${Object.entries(FP_STATUS).map(([k, n]) => `<option value="${k}"${c.status === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
+    <button class="btn btn-ghost" onclick="socDownload('/fp/cases/${c.id}/export','ADIN_FP_${c.id}.json')">Скачать JSON</button>`;
+
+  const quote = code => a[code] ? `<blockquote class="fp-q"><cite>${e(L.fields[code].label)} (${code})</cite>${e(a[code])}</blockquote>` : '';
+  const quotes = codes => codes.map(quote).join('') || '<p class="fp-note">Ответов нет.</p>';
+  const card = (title, body) => `<div class="card fp-card"><div class="card-title">${title}</div>${body}</div>`;
+
+  // Ось «личность и бренд»
+  const pos = { personal: 12, face: 50, separable: 88 };
+  const axis = v.BR_MODEL_NOW == null ? '<p class="fp-note">Нужны ответы блока E.</p>' : `<div class="fp-axis"><div class="ln"></div>
+    <span class="z" style="left:0">Личный бренд</span><span class="z" style="left:33.5%;text-align:center">С лицом владельца</span><span class="z" style="right:0;text-align:right">Отделяемый</span>
+    ${v.BR_MODEL_TARGET !== v.BR_MODEL_NOW
+      ? `<span class="mk" style="left:${pos[v.BR_MODEL_NOW]}%">Сейчас<i></i></span><span class="mk tg" style="left:${pos[v.BR_MODEL_TARGET]}%">Цель<i></i></span>`
+      : `<span class="mk tg" style="left:${pos[v.BR_MODEL_NOW]}%">Сейчас и цель<i></i></span>`}</div>`;
+
+  // Профиль шести пар: хочу, сейчас, снаружи (FAMA)
+  const fama = m.data.FAMA_PROFILE || [], at = x => (x - 1) / 4 * 100;
+  const dot = (x, cls, name) => x == null ? '' : `<i class="${cls}" style="left:${at(x)}%" title="${name}: ${x}"></i>`;
+  const profile = `<div class="fp-prof">${L.pairs.map((p, i) => `<span class="l">${e(p[0])}</span><span class="fp-trk" role="img" aria-label="${e(p[0])}–${e(p[1])}: хочу ${v.WP[i] ?? 'нет ответа'}, сейчас ${v.WN[i] ?? 'нет ответа'}">${dot(v.WN[i], '', 'сейчас')}${dot(v.WP[i], 'w', 'хочу')}${dot(fama[i], 'f', 'снаружи')}</span><span>${e(p[1])}</span>`).join('')}</div>
+    <div class="fp-lg"><span><i class="w"></i>хочу</span><span><i></i>сейчас</span>${fama.some(x => x != null) ? '<span><i class="f"></i>снаружи, по FAMA</span>' : ''}</div>`;
+
+  const questions = t.flags.filter(f => f.question);
+  const goals = (a.B1 || []).map(x => L.fields.B1.options[x]).join(', ');
+
+  $('fp-content').innerHTML = `
+    ${card('Маршрут и модель бренда', `<p class="fp-note">Внутренний документ фасилитатора. Индексы не прошли проверку валидности: это ориентиры для гипотез.</p>
+      <div class="fp-grid"><div><h4>Гипотеза маршрута</h4><div class="fp-route">${e(t.route.name)}</div><p>${e(t.route.why)}.</p></div>
+      <div><h4>Ось «личность и бренд»</h4>${axis}</div></div>
+      ${v.BR_AUT == null && !v.BR_PLOT_SELF ? '<div class="fp-warn">Нет ответов об энергии владельца и сюжете (блоки E и F): маршрут поставлен по умолчанию.</div>' : ''}
+      ${v.BR_IDL != null && v.BR_IDL >= c.config.idealize_from ? '<div class="fp-warn">Контрольные утверждения показывают склонность приукрашивать. Индексы самооценки рекомендуем читать осторожно.</div>' : ''}`)}
+    ${card('Желаемый нарратив', `<div class="fp-grid"><div><h4>Явный: то, что владелец формулирует словами</h4>${quotes(['W1', 'W2', 'W3'])}</div>
+      <div><h4>Интуитивный: образы</h4>${quotes(['W4', 'W5', 'W6'])}</div></div><h4>Профиль шести образных пар</h4>${profile}`)}
+    ${card('Индексы брифа', `<div class="fp-idx">${FP_INDEXES.map(([k, n, h]) => `<div><b>${v[k] ?? '–'}</b><span>${n}</span><div class="fp-bar"><i style="width:${v[k] ?? 0}%"></i></div><small>${k} · ${h}</small></div>`).join('')}</div>
+      ${v.EK_SHARES ? `<h4>Почему клиенты выбирают бренд, по мнению владельца</h4><div class="fp-sh">${Object.entries(v.EK_SHARES).sort((x, y) => y[1] - x[1]).map(([k, n]) => `<span>${e(L.shares[k])}</span><div class="fp-bar"><i style="width:${n}%"></i></div><b>${n}%</b>`).join('')}</div>` : ''}`)}
+    <div class="fp-grid">
+      ${card('Флаги: ' + t.flags.length, (t.flags.map(f => `<div class="fp-item"><b>${e(f.title)}</b><p>${e(f.text)}</p></div>`).join('') || '<p>Флагов нет. Интервью по стандартному плану.</p>')
+        + `<h4>Сюжет в самоощущении (F1)</h4><p>${v.BR_PLOT_SELF ? e(L.plots[v.BR_PLOT_SELF].full) : 'не указан'}</p>`)}
+      ${card('Фокусы интервью', '<p class="fp-note">Добавляются к обязательным вопросам шести блоков гайда.</p>'
+        + (questions.map(f => `<div class="fp-item"><p style="color:var(--ink)">${e(f.question)}</p><p class="fp-note" style="margin:4px 0 0">${e(f.title)}</p></div>`).join('') || '<p>Дополнительных фокусов нет.</p>'))}
+    </div>
+    ${card('Конфигурация FAMA', `<p>Уровень: <strong>${e(t.tier)}</strong>. Индекс FAMA считается только по внешним голосам 2–5 со статусом «активен».</p>
+      <div class="tbl-wrap"><table class="fp-t"><thead><tr><th>Голос</th><th>Статус по брифу</th><th>Фрагментов</th><th>Источники и примечание</th></tr></thead><tbody>
+      ${t.voices.map((x, i) => { const n = m.data['FAMA_N_FRAG_V' + (i + 1)]; return `<tr><td>${x.code}. ${e(x.name)}</td><td>${e(x.status_name)}</td><td>${n == null ? '—' : n}${n != null && n < c.config.voice_min_fragments ? ' · недостаточный' : ''}</td><td>${e(x.note)}</td></tr>`; }).join('')}</tbody></table></div>`)}
+    ${card('Голос владельца', quotes(['D1', 'D2', 'C3', 'C5', 'B4'])
+      + `<p style="margin-top:12px">Цели: ${e(goals || 'не указаны')}. Горизонт: ${e((L.fields.B2.options[a.B2] || 'не указан').toLowerCase())}.</p>`)}
+    ${fpDataHtml(c, m)}`;
+}
+
+// ── Данные фасилитатора: FAMA, тесты, расхождения, гипотезы ───
+const fpVal = v => v == null ? '' : ipEsc(Array.isArray(v) ? v.join('\n') : v);
+const fpNum = (id, label, v, max, min, step) => `<div class="field"><label for="${id}">${label}</label><input type="number" inputmode="decimal" id="${id}" min="${min || 0}" max="${max}" step="${step || 'any'}" value="${fpVal(v)}"></div>`;
+const fpArea = (id, label, v) => `<div class="field"><label for="${id}">${label}</label><textarea id="${id}">${fpVal(v)}</textarea></div>`;
+const fpPlotSelect = (id, label, v, plots) => `<div class="field"><label for="${id}">${label}</label><select id="${id}"><option value="">Не указан</option>${Object.entries(plots).map(([k, p]) => `<option value="${k}"${v === k ? ' selected' : ''}>${ipEsc(p.name)}</option>`).join('')}</select></div>`;
+
+function fpDataHtml(c, m) {
+  const L = c.labels, d = m.data, s = c.suggest, tests = c.tests || {}, e = ipEsc;
+  const tabs = c.measures.map(x => x.n).concat(m.isNew ? [m.n] : []);
+  const known = [s.SN_TYPE && 'SN: ' + L.plots[s.SN_TYPE].name, s.TIN_TOTAL != null && 'TIN: ' + s.TIN_TOTAL + (s.TIN_PROFILE ? ' · ' + s.TIN_PROFILE : ''), s.PN_RESULT && 'PN: ' + s.PN_RESULT].filter(Boolean);
+  const hyp = c.hypotheses || [];
+  return `<div class="card fp-card" id="fp-data" oninput="FP.dirty=true">
+    <div class="card-title">Данные FAMA<div class="fp-tabs">${tabs.map(n => `<button class="btn btn-sm" aria-pressed="${n === m.n}" onclick="fpPick(${n})">Замер № ${n}</button>`).join('')}
+      ${!m.isNew ? `<button class="btn btn-ghost btn-sm" onclick="fpPick(${c.measures.length + 1})">+ Новый замер</button>` : ''}</div></div>
+    <p class="fp-note">Повторный замер через 6–12 месяцев сохраняется отдельно, прежний остаётся. Пустое поле означает «нет данных», ноль считается значением.</p>
+    <div class="fp-form">
+      <div class="field"><label for="fp-date">Дата замера</label><input type="date" id="fp-date" value="${fpVal(m.measured_on)}"></div>
+      ${fpNum('fp-FAMA_INDEX', 'Индекс FAMA, 0–100', d.FAMA_INDEX, 100)}
+      ${fpNum('fp-FAMA_GAP_INT_W', 'Разрыв Целостности: слова', d.FAMA_GAP_INT_W, 100)}
+      ${fpNum('fp-FAMA_GAP_INT_P', 'Разрыв Целостности: практика', d.FAMA_GAP_INT_P, 100)}
+      ${fpNum('fp-FAMA_GAP_PER', 'Разрыв Восприятия', d.FAMA_GAP_PER, 100)}
+      ${fpNum('fp-FAMA_PERSONA_SHARE', 'Фрагменты лично о владельце, %', d.FAMA_PERSONA_SHARE, 100)}
+      ${fpPlotSelect('fp-FAMA_PLOT_EXT', 'Сюжет бренда снаружи', d.FAMA_PLOT_EXT, L.plots)}
+    </div>
+    <h4>По голосам</h4>
+    <div class="tbl-wrap"><table class="fp-t"><thead><tr><th>Голос</th><th>Фрагментов</th><th>Индекс, 0–100</th></tr></thead><tbody>
+      ${[1, 2, 3, 4, 5].map(i => `<tr><td>${e(L.voices['V' + i].name)}</td><td><div class="field" style="margin:0;max-width:120px"><input type="number" min="0" step="1" id="fp-FAMA_N_FRAG_V${i}" aria-label="Фрагментов, голос ${i}" value="${fpVal(d['FAMA_N_FRAG_V' + i])}"></div></td>
+        <td>${i === 1 ? '<span class="fp-note">в Индекс не входит</span>' : `<div class="field" style="margin:0;max-width:120px"><input type="number" min="0" max="100" step="any" id="fp-FAMA_INDEX_V${i}" aria-label="Индекс, голос ${i}" value="${fpVal(d['FAMA_INDEX_V' + i])}"></div>`}</td></tr>`).join('')}</tbody></table></div>
+    <h4>Профиль фрагментов по образным парам, 1–5</h4>
+    <div class="fp-form">${L.pairs.map((p, i) => fpNum('fp-FAMA_PROFILE_' + (i + 1), e(p[0]) + ' (1) – ' + e(p[1]) + ' (5)', (d.FAMA_PROFILE || [])[i], 5, 1)).join('')}</div>
+    <h4>Мотивы и фрагменты</h4>
+    <div class="fp-form wide">${fpArea('fp-FAMA_MOTIFS', 'Пять ведущих мотивов, по одному в строке', d.FAMA_MOTIFS)}${fpArea('fp-FAMA_UNCLAIMED', 'Неприсвоенные фрагменты, по одному в строке', d.FAMA_UNCLAIMED)}</div>
+
+    <div class="card-title" style="margin-top:32px">Тесты владельца${known.length ? '<button class="btn btn-ghost btn-sm" onclick="fpSuggest()">Подставить из тестов</button>' : ''}</div>
+    ${known.length ? `<p class="fp-note">В системе есть результаты этого участника. ${e(known.join('; '))}.</p>` : '<p class="fp-note">Результатов TIN, SN и PN этого участника в системе пока нет, их можно ввести вручную.</p>'}
+    <div class="fp-form">${fpPlotSelect('fp-SN_TYPE', 'Тип SN', d.SN_TYPE, L.plots)}${fpNum('fp-TIN_TOTAL', 'TIN, общий результат', tests.TIN_TOTAL, 100)}</div>
+    <div class="fp-form wide" style="margin-top:12px">${fpArea('fp-TIN_PROFILE', 'Профиль TIN', tests.TIN_PROFILE)}${fpArea('fp-SN_PROFILE', 'Профиль SN', tests.SN_PROFILE)}${fpArea('fp-PN_RESULT', 'Результат PN', tests.PN_RESULT)}</div>
+
+    <div class="card-title" style="margin-top:32px">После интервью</div>
+    <div class="fp-form">${fpNum('fp-dx_want_coh', 'Согласованность желания, 0–100', c.dx_want_coh, 100, 0, 1)}${fpNum('fp-dx_auth', 'Подлинность, 0–100', c.dx_auth, 100, 0, 1)}
+      ${fpNum('fp-dx_core_manual', 'Заявленное ядро вручную, 0–3', m.dx_core_manual, 3, 0, 1)}</div>
+    <p class="fp-note" style="margin-top:8px">Ядро вручную заполняется, только если автоматическое сравнение слов ошиблось. Такое значение показывается с пометкой.</p>
+    <h4>Гипотезы</h4>
+    ${[0, 1, 2, 3, 4].map(i => { const h = hyp[i] || {}; return `<div class="fp-hyp"><div class="field"><textarea id="fp-hyp-${i}" aria-label="Гипотеза ${i + 1}" placeholder="Гипотеза ${i + 1}: формулировка, основание в данных, способ проверки">${fpVal(h.text)}</textarea></div>
+      <div class="field"><select id="fp-hyps-${i}" aria-label="Статус гипотезы ${i + 1}">${Object.entries(FP_HYP).map(([k, n]) => `<option value="${k}"${(h.status || 'open') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div></div>`; }).join('')}
+    <div class="fp-save"><button class="btn btn-primary-action" id="fp-save" onclick="fpSave()">Сохранить и пересчитать</button></div>
+  </div>
+  ${fpDxHtml(c, m)}`;
+}
+
+// Таблица расхождений: обе стороны сравнения, результат, отметка значимого.
+function fpDxHtml(c, m) {
+  const v = c.analysis.values, d = m.data, x = m.dx || {}, L = c.labels, e = ipEsc;
+  const big = new Set(x.significant || []), lim = c.config.dx_significant;
+  const plot = k => k ? L.plots[k].name : '—', val = n => n == null ? '—' : n;
+  const core = m.dx_core_manual != null ? m.dx_core_manual : x.DX_CORE;
+  const coreNote = m.dx_core_manual != null ? `Введено вручную, автоматически: ${val(x.DX_CORE)}`
+    : x.DX_CORE == null ? '' : (x.core_matched || []).length ? 'Совпали: ' + x.core_matched.join(', ') : 'Совпадений нет';
+  // Направление называем только у значимого расхождения: пара пунктов ничего не говорит.
+  const sign = (k, plus, minus) => x[k] == null ? '' : !big.has(k) ? 'Значимого расхождения нет' : x[k] > 0 ? plus : minus;
+  const rows = [
+    ['DX_ASPIRE', 'Устремление', 'желаемый профиль', 'профиль FAMA', val(x.DX_ASPIRE), `Насколько внешний профиль далёк от желаемого. Значимо от ${lim.DX_ASPIRE}`],
+    ['DX_BLIND', 'Слепая зона', 'ожидаемая сходимость ' + val(v.BR_PER_EST), 'Индекс FAMA ' + val(d.FAMA_INDEX), fpSigned(x.DX_BLIND), sign('DX_BLIND', 'Владелец переоценивает единство восприятия', 'Владелец недооценивает единство восприятия')],
+    ['DX_INT', 'Целостность', 'самооценка ' + val(v.BR_INT), 'по FAMA ' + (x.FAMA_GAP_INT == null ? '—' : 100 - x.FAMA_GAP_INT), fpSigned(x.DX_INT), sign('DX_INT', 'Владелец переоценивает целостность', 'Владелец недооценивает целостность')],
+    ['DX_MODEL', 'Модель «личность и бренд»', 'слияние ' + val(v.BR_FUS), 'лично о владельце ' + val(d.FAMA_PERSONA_SHARE), fpSigned(x.DX_MODEL), sign('DX_MODEL', 'Владелец считает бренд более личным, чем его видят снаружи', 'Снаружи бренд видят более личным, чем считает владелец')],
+    ['DX_PLOT', 'Сюжет', 'F1: ' + plot(v.BR_PLOT_SELF), 'SN: ' + plot(d.SN_TYPE) + ', снаружи: ' + plot(d.FAMA_PLOT_EXT), val(x.DX_PLOT),
+      x.DX_PLOT == null ? '' : ({ 3: 'Все три совпадают', 2: 'Совпадают два из трёх', 0: 'Все разные' })[x.DX_PLOT] + (x.DX_PLOT < 3 ? (x.DX_PLOT_AGENCY ? ', уровень агентности одинаковый' : ', уровень агентности разный') : '')],
+    ['DX_CORE', 'Заявленное ядро', 'три слова: ' + ((x.core_words || []).join(', ') || c.answers.D2 || '—'), 'мотивы FAMA', val(core) + (core == null ? '' : ' из 3'), coreNote],
+    ['DX_WANT_COH', 'Согласованность желания', 'явное', 'интуитивное', val(c.dx_want_coh), 'Оценка фасилитатора после интервью'],
+    ['DX_AUTH', 'Подлинность', 'заявленное', 'проживаемое', val(c.dx_auth), 'Оценка фасилитатора после интервью'],
+  ];
+  const dyn = c.measures.length > 1 ? `<h4>Динамика по замерам</h4><div class="tbl-wrap"><table class="fp-t"><thead><tr><th>Показатель</th>${c.measures.map(y => `<th class="n">№ ${y.n}${y.measured_on ? '<br>' + fmtDate(y.measured_on) : ''}</th>`).join('')}</tr></thead><tbody>
+    ${[['FAMA_INDEX', 'Индекс FAMA'], ['DX_ASPIRE', 'Устремление'], ['DX_BLIND', 'Слепая зона'], ['DX_INT', 'Целостность'], ['DX_MODEL', 'Модель'], ['DX_PLOT', 'Сюжет'], ['DX_CORE', 'Ядро']].map(([k, n]) =>
+      `<tr><td>${n}</td>${c.measures.map(y => { const z = k === 'FAMA_INDEX' ? y.data[k] : k === 'DX_CORE' && y.dx_core_manual != null ? y.dx_core_manual : y.dx[k]; return `<td class="n">${['DX_BLIND', 'DX_INT', 'DX_MODEL'].includes(k) ? fpSigned(z) : val(z)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  return `<div class="card fp-card"><div class="card-title">Расхождения${m.isNew ? '' : ' · замер № ' + m.n}</div>
+    <p class="fp-note">${m.dx_at ? 'Пересчитано ' + new Date(m.dx_at).toLocaleString('ru-RU') + '.' : 'Появятся после сохранения данных FAMA.'} Значимым считается расхождение от ${lim.DX_BLIND} пунктов, для Устремления от ${lim.DX_ASPIRE}. Это рабочий ориентир.</p>
+    <div class="tbl-wrap"><table class="fp-t"><thead><tr><th>Сравнение</th><th>Одна сторона</th><th>Другая сторона</th><th class="n">Результат</th><th>Чтение</th></tr></thead><tbody>
+    ${rows.map(([k, n, p, q, r, h]) => `<tr><td><strong>${n}</strong><div class="fp-note" style="margin:0">${k}</div></td><td>${e(p)}</td><td>${e(q)}</td><td class="n"><strong>${r}</strong>${big.has(k) ? '<br><span class="badge badge-opened">значимое</span>' : ''}</td><td>${e(h)}</td></tr>`).join('')}</tbody></table></div>${dyn}</div>`;
+}
+
+function fpPick(n) {
+  if (n === FP.n || !fpMayLeave()) return;
+  FP.n = n; FP.dirty = false; renderFP();
+  $('fp-data').scrollIntoView();
+}
+
+function fpSuggest() {
+  const s = FP.card.suggest;
+  for (const k of ['SN_TYPE', 'TIN_TOTAL', 'TIN_PROFILE', 'PN_RESULT']) if (s[k] != null) $('fp-' + k).value = s[k];
+  FP.dirty = true;
+  toast('Подставлено. Проверьте и сохраните');
+}
+
+async function fpSetStatus(status) {
+  const d = await api('/fp/cases/' + FP.card.id, { method: 'PUT', body: { status } }); if (!d) return;
+  if (d.error) { toast(d.error, true); return; }
+  FP.card.status = d.status; // карточку не перерисовываем: в форме могут быть несохранённые данные
+  toast('Статус сохранён');
+}
+
+async function fpSave() {
+  const val = k => $('fp-' + k).value.trim(), data = {};
+  // Поле с недопустимым числом браузер отдаёт пустым: без проверки оно стёрло бы прежнее значение.
+  const wrong = [...$('fp-data').querySelectorAll('input')].find(x => !x.checkValidity());
+  if (wrong) { wrong.reportValidity(); return; }
+  for (const k of ['FAMA_INDEX', 'FAMA_INDEX_V2', 'FAMA_INDEX_V3', 'FAMA_INDEX_V4', 'FAMA_INDEX_V5', 'FAMA_N_FRAG_V1', 'FAMA_N_FRAG_V2', 'FAMA_N_FRAG_V3', 'FAMA_N_FRAG_V4', 'FAMA_N_FRAG_V5',
+    'FAMA_GAP_INT_W', 'FAMA_GAP_INT_P', 'FAMA_GAP_PER', 'FAMA_PERSONA_SHARE', 'FAMA_PLOT_EXT', 'FAMA_MOTIFS', 'FAMA_UNCLAIMED', 'SN_TYPE']) data[k] = val(k);
+  data.FAMA_PROFILE = [1, 2, 3, 4, 5, 6].map(i => val('FAMA_PROFILE_' + i));
+  const m = fpMeasure(), core = val('dx_core_manual'), date = val('date');
+  const carried = m.data.SN_TYPE || '';
+  const filled = core || date || Object.entries(data).some(([k, x]) => Array.isArray(x) ? x.some(Boolean) : k === 'SN_TYPE' ? x !== carried : x);
+  const base = '/fp/cases/' + FP.card.id, btn = $('fp-save');
+  btn.disabled = true;
+  try {
+    // Пустой новый замер не создаём: сохраняются только тесты, оценки и гипотезы.
+    if (!m.isNew || filled) {
+      const r = await api(base + '/measures/' + m.n, { method: 'PUT', body: { measured_on: date, data, dx_core_manual: core } });
+      if (!r) return;
+      if (r.error) { toast(r.error, true); return; }
+    }
+    const r = await api(base, { method: 'PUT', body: {
+      tests: { TIN_TOTAL: val('TIN_TOTAL'), TIN_PROFILE: val('TIN_PROFILE'), SN_PROFILE: val('SN_PROFILE'), PN_RESULT: val('PN_RESULT') },
+      dx_want_coh: val('dx_want_coh'), dx_auth: val('dx_auth'),
+      hypotheses: [0, 1, 2, 3, 4].map(i => ({ text: val('hyp-' + i), status: val('hyps-' + i) })),
+    } });
+    if (!r) return;
+    if (r.error) { toast(r.error, true); return; }
+    const y = window.scrollY;
+    FP.card = r; FP.dirty = false; renderFP();
+    window.scrollTo(0, y);
+    toast('Сохранено, расхождения пересчитаны');
+  } catch (err) { toast('Не удалось сохранить: нет связи с сервером', true); }
+  finally { btn.disabled = false; }
+}
 </script>
 </body>
 </html>
