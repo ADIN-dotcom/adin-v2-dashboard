@@ -423,6 +423,17 @@ td>.btn+.btn{margin-left:4px}
 .fp-tabs .btn[aria-pressed=true]{background:var(--accent-subtle);color:var(--accent-text);border-color:var(--accent)}
 .fp-save{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;background:var(--bg);border-top:1px solid var(--border);z-index:2}
 .fp-row{cursor:pointer}
+#fp-session textarea,#fp-report textarea{width:100%;min-height:62px;field-sizing:content;max-height:420px;line-height:1.5}
+#fpr-form .fp-form,#fp-session .fp-form{align-items:start}
+#fpr-super-story{min-height:150px}
+.fp-sec{border-top:1px solid var(--border);padding:18px 0 6px}
+.fp-sec>h3{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 12px}
+.fp-blk{border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.fp-blk-h{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
+.fp-blk-h select{padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius);font:inherit;font-size:13px;background:var(--bg);color:var(--ink)}
+.fp-chk{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin:0 0 8px;cursor:pointer}
+.fp-chk input{margin-top:2px}
+.fp-list{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55}
 @media(max-width:640px){.fp-hyp{grid-template-columns:1fr}.fp-prof{gap:14px 8px;font-size:12px}}
 
 </style>
@@ -724,6 +735,8 @@ td>.btn+.btn{margin-left:4px}
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" id="fp-actions"></div>
         </div>
         <div id="fp-content"><div class="spinner"></div></div>
+        <div id="fp-session"></div>
+        <div id="fp-report"></div>
       </div>
 
       <div id="page-strategy" class="page">
@@ -1519,8 +1532,8 @@ function toggleNav(open) {
 }
 
 function nav(page) {
-  if (FP.dirty && !fpMayLeave()) return; // данные фасилитатора в карточке FP
-  FP.dirty = false;
+  if (!fpMayLeave()) return; // данные фасилитатора в карточке FP
+  FP.dirty = FP.sDirty = FP.rDirty = false;
   toggleNav(false); // на телефоне меню закрывается сразу после выбора раздела
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.sb-link').forEach(l => l.classList.remove('active'));
@@ -6299,7 +6312,8 @@ async function objLoadAnswers(id) {
 // ── НАРРАТИВ БРЕНДА · ПЕРВОЕ ЛИЦО (FP) ────────────────────────
 // Показатели, флаги и расхождения считает сервер (services/fp/analyse.py);
 // здесь только показ и ввод данных фасилитатора. Подписи приходят с карточкой.
-const FP = { card: null, n: 1, dirty: false };
+// sDirty и rDirty — итоги сессии и текст итогового отчёта: они сохраняются отдельно.
+const FP = { card: null, n: 1, dirty: false, sDirty: false, rDirty: false, final: null, finalLang: null };
 const FP_STATUS = { new: 'Новый', in_work: 'В работе', done: 'Завершён' };
 const FP_ROUTES = { strengthen: 'Укрепление', rewrite: 'Переписывание', relaunch: 'Перезапуск' };
 const FP_HYP = { open: 'Открыта', confirmed: 'Подтверждена', refuted: 'Опровергнута' };
@@ -6337,19 +6351,22 @@ async function loadFP() {
 }
 
 // Несохранённые данные фасилитатора не теряются молча.
-const fpMayLeave = () => !FP.dirty || confirm('Есть несохранённые изменения. Уйти без сохранения?');
-window.addEventListener('beforeunload', e => { if (FP.dirty) e.preventDefault(); });
+const fpUnsaved = () => FP.dirty || FP.sDirty || FP.rDirty;
+const fpMayLeave = () => !fpUnsaved() || confirm('Есть несохранённые изменения. Уйти без сохранения?');
+window.addEventListener('beforeunload', e => { if (fpUnsaved()) e.preventDefault(); });
 
 async function openFP(id) {
   nav('fp-detail');
   document.querySelector('[data-page="fp"]').classList.add('active');
-  FP.card = null; FP.dirty = false; FP.lang = null;
+  FP.card = null; FP.dirty = FP.sDirty = FP.rDirty = false; FP.lang = null; FP.final = null;
+  $('fp-session').innerHTML = ''; $('fp-report').innerHTML = '';
   $('fp-title').textContent = 'Бриф FP'; $('fp-sub').textContent = ''; $('fp-actions').innerHTML = '';
   $('fp-content').innerHTML = '<div class="spinner"></div>';
   const c = await api('/fp/cases/' + id); if (!c) return;
   if (c.error) { $('fp-content').innerHTML = `<div class="empty-state"><div class="empty-state-text">${ipEsc(c.error)}</div></div>`; return; }
-  FP.card = c; FP.n = Math.max(1, c.measures.length);
+  FP.card = c; FP.n = Math.max(1, c.measures.length); FP.finalLang = c.language === 'en' ? 'en' : 'ru';
   renderFP();
+  fpFinalLoad();
 }
 
 // Из карточки участника: кейс находится по коду приглашения.
@@ -6519,7 +6536,7 @@ function fpPdf(kind) {
 }
 
 function fpPick(n) {
-  if (n === FP.n || !fpMayLeave()) return;
+  if (n === FP.n || (FP.dirty && !confirm('Есть несохранённые изменения. Открыть другой замер без сохранения?'))) return;
   FP.n = n; FP.dirty = false; renderFP();
   $('fp-data').scrollIntoView();
 }
@@ -6569,8 +6586,173 @@ async function fpSave() {
     FP.card = r; FP.dirty = false; renderFP();
     window.scrollTo(0, y);
     toast('Сохранено, расхождения пересчитаны');
+    if (!FP.sDirty && !FP.rDirty) fpFinalLoad();
   } catch (err) { toast('Не удалось сохранить: нет связи с сервером', true); }
   finally { btn.disabled = false; }
+}
+// ── Итоговый отчёт «картина и предложение» ────────────────────
+// Черновик пишет модель на сервере, здесь его правят и подтверждают. Состав
+// разделов и подписи приходят с сервера (services/fp/finalText.js).
+const FP_SESSION = [
+  ['super_draft', 'Черновик супернарратива с сессии', 'Словами владельца. Модель сохранит смысл и только прояснит текст'],
+  ['scenario_note', 'Почему выбран этот сценарий', 'Что владелец сказал о выборе, от чего отказался'],
+  ['want', 'Явное и интуитивное желание', 'Где совпали, где разошлись и как это разобрали'],
+  ['quotes', 'Дословные цитаты владельца', 'По одной в строке'],
+  ['lived', 'Что владелец проживает, но не заявляет', 'По одному смыслу в строке'],
+  ['energy', 'Точки энергии', 'О чём владелец рассказывал с подъёмом'],
+  ['competitors', 'Срез конкурентов', 'Что заявляют конкуренты. Без него фильтр «отличие» останется пустым'],
+  ['agreements', 'Договорённости о практике и шагах', 'Что владелец готов менять, сроки, ограничения'],
+];
+const fpFinalUrl = (tail = '') => '/fp/cases/' + FP.card.id + tail + '?lang=' + FP.finalLang;
+
+async function fpFinalLoad() {
+  const id = FP.card.id, lang = FP.finalLang;
+  const d = await api(fpFinalUrl('/final'));
+  // Пока шёл ответ, могли открыть другой кейс или переключить язык.
+  if (!d || !FP.card || FP.card.id !== id || FP.finalLang !== lang) return;
+  if (d.error) { $('fp-report').innerHTML = `<div class="card fp-card"><div class="card-title">Итоговый отчёт</div><div class="fp-warn">${ipEsc(d.error)}</div></div>`; return; }
+  FP.final = d;
+  if (!FP.sDirty) fpSessionRender();
+  fpReportRender();
+}
+
+function fpSessionRender() {
+  const s = FP.final.session, O = FP.final.form.options, e = ipEsc;
+  const saved = FP.final.session.scenario;
+  const programs = saved ? s.programs : FP.final.suggest_programs;
+  const select = (id, label, list, v, empty) => `<div class="field"><label for="${id}">${label}</label><select id="${id}"><option value="">${empty}</option>${Object.entries(list).map(([k, n]) => `<option value="${k}"${v === k ? ' selected' : ''}>${e(n)}</option>`).join('')}</select></div>`;
+  $('fp-session').innerHTML = `<div class="card fp-card" oninput="FP.sDirty=true"><div class="card-title">После сессии трансформации</div>
+    <p class="fp-note">Из этих записей, ответов владельца и данных FAMA модель напишет черновик итогового отчёта. Обязателен только сценарий; чем больше записано, тем меньше общих слов. Имена писать не стоит.</p>
+    <div class="fp-form wide">${select('fps-scenario', 'Выбранный сценарий', O.scenario, s.scenario, 'Не выбран')}
+      ${select('fps-model', 'Целевая модель бренда', O.model, s.model, FP.final.suggest_model ? 'По брифу: ' + e(O.model[FP.final.suggest_model]) : 'Не указана')}</div>
+    <div class="fp-form wide" style="margin-top:12px">${FP_SESSION.map(([k, n, h]) => `<div class="field"><label for="fps-${k}">${n}</label><textarea id="fps-${k}" placeholder="${e(h)}">${fpVal(s[k])}</textarea></div>`).join('')}</div>
+    <h4>Программы ADIN в предложении</h4>
+    ${Object.entries(O.program).map(([k, n]) => `<label class="fp-chk"><input type="checkbox" class="fps-program" value="${k}"${programs.includes(k) ? ' checked' : ''}>${e(n)}</label>`).join('')}
+    <div class="fp-save"><button class="btn btn-ghost" id="fps-save" onclick="fpSessionSave()">Сохранить итоги сессии</button></div></div>`;
+}
+
+async function fpSessionSave() {
+  const body = { scenario: $('fps-scenario').value, model: $('fps-model').value, programs: [...document.querySelectorAll('.fps-program:checked')].map(x => x.value) };
+  for (const [k] of FP_SESSION) body[k] = $('fps-' + k).value;
+  const d = await fpFinalCall('/session', 'PUT', body, 'fps-save');
+  if (!d) return false;
+  FP.sDirty = false; FP.final = d;
+  if (!FP.rDirty) fpReportRender();
+  toast('Итоги сессии сохранены');
+  return true;
+}
+
+// Запрос раздела: кнопка занята до ответа, ошибка показывается, текст в полях остаётся.
+async function fpFinalCall(tail, method, body, btnId) {
+  const btn = $(btnId); if (btn) btn.disabled = true;
+  try {
+    const d = await api(fpFinalUrl(tail), { method, body });
+    if (!d) return null;
+    if (d.error) { toast(d.error, true); return null; }
+    return d;
+  } catch (err) { toast('Не удалось выполнить: нет связи с сервером', true); return null; }
+  finally { if (btn) btn.disabled = false; }
+}
+
+function fpReportRender() {
+  const d = FP.final, r = d.report, e = ipEsc;
+  FP.rDirty = false;
+  clearTimeout(FP.poll);
+  const langs = `<div class="fp-tabs">${[['ru', 'На русском'], ['en', 'На английском']].map(([k, n]) => `<button class="btn btn-sm" aria-pressed="${d.language === k}" onclick="fpFinalLang('${k}')">${n}</button>`).join('')}</div>`;
+  const wrap = body => { $('fp-report').innerHTML = `<div class="card fp-card"><div class="card-title">Итоговый отчёт «картина и предложение»${langs}</div>${body}</div>`; };
+  if (d.job.status === 'running') {
+    wrap('<p>Модель пишет черновик, обычно это занимает от двух до пяти минут. Страницу можно закрыть: черновик сохранится.</p><div class="spinner"></div>');
+    const id = FP.card.id;
+    FP.poll = setTimeout(() => { if (FP.card && FP.card.id === id && $('page-fp-detail').classList.contains('active')) fpFinalLoad(); }, 6000);
+    return;
+  }
+  const failed = d.job.status === 'failed' ? `<div class="fp-warn">Последняя сборка не удалась: ${e(d.job.error || 'причина неизвестна')}</div>` : '';
+  const build = `<button class="btn ${r ? 'btn-ghost' : 'btn-primary-action'}" id="fpr-build" onclick="fpBuild()"${d.problem && !FP.sDirty ? ' title="' + e(d.problem) + '"' : ''}>${r ? 'Собрать черновик заново' : 'Собрать черновик'}</button>`;
+  if (!r) { wrap(`${failed}${d.problem ? `<p>${e(d.problem)}.</p>` : '<p>Данных достаточно. Модель напишет черновик, вы его поправите и подтвердите.</p>'}<div style="margin-top:12px">${build}</div>`); return; }
+  const list = (title, items) => items.length ? `<details style="margin-bottom:10px"${items.length < 6 ? ' open' : ''}><summary style="cursor:pointer;font-size:13px">${title}: ${items.length}</summary><ul class="fp-list">${items.map(x => `<li>${e(x)}</li>`).join('')}</ul></details>` : '';
+  wrap(`${failed}
+    <p class="fp-note">${r.approved_at ? 'Подтверждён ' + new Date(r.approved_at).toLocaleString('ru-RU') + '. Любая правка снимет подтверждение.' : 'Черновик: PDF выходит с пометкой, пока вы не подтвердите текст.'}
+      Собран ${new Date(r.created_at).toLocaleString('ru-RU')} по замеру № ${r.measure}${r.edited ? ', с вашей правкой от ' + new Date(r.edited_at).toLocaleString('ru-RU') : ''}.</p>
+    ${r.stale ? '<div class="fp-warn">После сборки данные кейса изменились. Текст и числа в этом отчёте остались прежними; чтобы их учесть, соберите черновик заново.</div>' : ''}
+    ${list('Не заполнено, мешает подтвердить', r.blocking)}${list('Стоит проверить в тексте', r.issues)}
+    <div id="fpr-form" oninput="FP.rDirty=true">${d.form.sections.map(fpSectionHtml).join('')}</div>
+    <div class="fp-sec"><h3>Супернарратив готов, если</h3>
+      ${d.form.ready.map(x => `<label class="fp-chk"><input type="checkbox" class="fpr-ready"${r.approved_at ? ' checked disabled' : ''}>${e(x)}</label>`).join('')}</div>
+    <div class="fp-save"><button class="btn btn-primary-action" id="fpr-save" onclick="fpReportSave()">Сохранить правку</button>
+      <button class="btn btn-ghost" id="fpr-pdf" onclick="fpReportPdf()">${r.approved_at ? 'Скачать PDF' : 'PDF черновика'}</button>
+      ${r.approved_at ? '<button class="btn btn-ghost" id="fpr-ok" onclick="fpReportOp(\'unapprove\')">Снять подтверждение</button>' : '<button class="btn btn-ghost" id="fpr-ok" onclick="fpReportOp(\'approve\')">Подтвердить отчёт</button>'}
+      ${build}${r.has_previous ? '<button class="btn btn-ghost" id="fpr-back" onclick="fpReportOp(\'discard\')">Вернуть прошлую версию</button>' : ''}</div>`);
+}
+
+function fpFieldsHtml(sec, o, base) {
+  return sec.fields.map(x => {
+    const id = base + '-' + x.key, v = fpVal(o[x.key]);
+    return `<div class="field"><label for="${id}">${ipEsc(x.label)}</label>${sec.manual ? `<input id="${id}" data-f="${x.key}" value="${v}">` : `<textarea id="${id}" data-f="${x.key}">${v}</textarea>`}</div>`;
+  }).join('');
+}
+let fpBlockSeq = 0;
+function fpBlockHtml(sec, o) {
+  const opts = sec.select && FP.final.form.options[sec.select];
+  return `<div class="fp-blk"><div class="fp-blk-h">${opts ? `<select data-key aria-label="${ipEsc(sec.title)}: вид блока"><option value="">Выберите</option>${Object.entries(opts).map(([k, n]) => `<option value="${k}"${o.key === k ? ' selected' : ''}>${ipEsc(n)}</option>`).join('')}</select>` : '<span></span>'}
+    <button class="btn btn-ghost btn-sm" onclick="this.closest('.fp-blk').remove();FP.rDirty=true">Убрать</button></div>
+    <div class="fp-form wide">${fpFieldsHtml(sec, o, 'fpr-' + (++fpBlockSeq))}</div></div>`;
+}
+function fpSectionHtml(sec) {
+  const c = FP.final.report.content[sec.key];
+  return `<div class="fp-sec" data-sec="${sec.key}"><h3>${ipEsc(sec.title)}</h3>${sec.manual ? '<p class="fp-note">Целевые значения ставите вы, модель их не назначает. Пустое поле означает, что цель не задана: в отчёте останется направление.</p>' : ''}
+    ${sec.list ? `<div class="fp-blks">${c.map(o => fpBlockHtml(sec, o)).join('')}</div><button class="btn btn-ghost btn-sm" onclick="fpBlockAdd('${sec.key}')">+ Добавить блок</button>`
+      : `<div class="fp-form wide">${fpFieldsHtml(sec, c, 'fpr-' + sec.key)}</div>`}</div>`;
+}
+function fpBlockAdd(key) {
+  const sec = FP.final.form.sections.find(x => x.key === key);
+  document.querySelector(`[data-sec="${key}"] .fp-blks`).insertAdjacentHTML('beforeend', fpBlockHtml(sec, {}));
+  FP.rDirty = true;
+}
+function fpReportCollect() {
+  const read = box => Object.fromEntries([...box.querySelectorAll('[data-f]')].map(x => [x.dataset.f, x.value]));
+  return Object.fromEntries(FP.final.form.sections.map(sec => {
+    const box = document.querySelector(`#fpr-form [data-sec="${sec.key}"]`);
+    return [sec.key, !sec.list ? read(box) : [...box.querySelectorAll('.fp-blk')].map(b => ({ ...(sec.select ? { key: b.querySelector('[data-key]').value } : {}), ...read(b) }))];
+  }));
+}
+
+async function fpReportSave() {
+  const r = FP.final.report;
+  const d = await fpFinalCall('/final/' + r.id, 'PUT', { rev: r.rev, content: fpReportCollect() }, 'fpr-save');
+  if (!d) return false;
+  const y = window.scrollY;
+  FP.final = d; fpReportRender(); window.scrollTo(0, y);
+  toast('Правка сохранена');
+  return true;
+}
+async function fpReportOp(op) {
+  const r = FP.final.report, ready = [...document.querySelectorAll('.fpr-ready')].map(x => x.checked);
+  if (op === 'discard' && !confirm('Вернуть прошлую версию отчёта? Нынешний текст вместе с правками будет скрыт.')) return;
+  // Подтверждается то, что сохранено: несохранённая правка сначала сохраняется отдельно.
+  if (op !== 'discard' && FP.rDirty) { toast('Сначала сохраните правку', true); return; }
+  if (op === 'approve' && !ready.every(Boolean)) { toast('Отметьте все пять условий готовности супернарратива', true); return; }
+  const d = await fpFinalCall('/final/' + r.id + '/' + op, 'POST', { rev: r.rev, ready }, 'fpr-ok');
+  if (!d) return;
+  const y = window.scrollY;
+  FP.final = d; fpReportRender(); window.scrollTo(0, y);
+  toast({ approve: 'Отчёт подтверждён', unapprove: 'Подтверждение снято', discard: 'Возвращена прошлая версия' }[op]);
+}
+async function fpBuild() {
+  if (FP.dirty) { toast('Сначала сохраните данные FAMA и оценки: черновик строится по сохранённым данным', true); return; }
+  if (FP.final.report && !confirm('Собрать новый черновик? Нынешний текст' + (FP.rDirty ? ' (несохранённая правка пропадёт)' : '') + ' сменится новым, его можно будет вернуть.')) return;
+  if (FP.sDirty && !await fpSessionSave()) return;
+  const d = await fpFinalCall('/final', 'POST', {}, 'fpr-build');
+  if (!d) return;
+  FP.final = d; fpReportRender();
+}
+function fpFinalLang(lang) {
+  if (lang === FP.finalLang || (FP.rDirty && !confirm('Есть несохранённая правка отчёта. Сменить язык без сохранения?'))) return;
+  FP.finalLang = lang; FP.rDirty = false; fpFinalLoad();
+}
+function fpReportPdf() {
+  if (FP.rDirty) { toast('Сначала сохраните правку: PDF строится по сохранённому тексту', true); return; }
+  toast('Готовим PDF...');
+  socDownload('/fp/cases/' + FP.card.id + '/pdf?kind=final&lang=' + FP.finalLang, 'FP_' + FP.card.id + '_final.pdf');
 }
 </script>
 </body>
