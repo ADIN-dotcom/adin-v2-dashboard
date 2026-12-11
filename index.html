@@ -6343,7 +6343,7 @@ window.addEventListener('beforeunload', e => { if (FP.dirty) e.preventDefault();
 async function openFP(id) {
   nav('fp-detail');
   document.querySelector('[data-page="fp"]').classList.add('active');
-  FP.card = null; FP.dirty = false;
+  FP.card = null; FP.dirty = false; FP.lang = null;
   $('fp-title').textContent = 'Бриф FP'; $('fp-sub').textContent = ''; $('fp-actions').innerHTML = '';
   $('fp-content').innerHTML = '<div class="spinner"></div>';
   const c = await api('/fp/cases/' + id); if (!c) return;
@@ -6377,6 +6377,11 @@ function renderFP() {
     'анкета ' + (c.language === 'en' ? 'на английском' : 'на русском')].filter(Boolean).join(' · ');
   $('fp-actions').innerHTML = `<select aria-label="Статус кейса" onchange="fpSetStatus(this.value)" style="padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);font:inherit;font-size:13px;background:var(--bg);color:var(--ink)">
       ${Object.entries(FP_STATUS).map(([k, n]) => `<option value="${k}"${c.status === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
+    <select id="fp-lang" aria-label="Язык печатных форм" style="padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);font:inherit;font-size:13px;background:var(--bg);color:var(--ink)">
+      ${[['ru', 'PDF на русском'], ['en', 'PDF на английском']].map(([k, n]) => `<option value="${k}"${(FP.lang || (c.language === 'en' ? 'en' : 'ru')) === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
+    <button class="btn btn-ghost" onclick="fpPdf('answers')" title="Все ответы владельца в порядке анкеты, без показателей">Ответы</button>
+    <button class="btn btn-ghost" onclick="fpPdf('facilitator')" title="Внутренний отчёт-анализ: индексы, флаги, FAMA, расхождения, гипотезы, вопросы интервью">Отчёт фасилитатора</button>
+    <button class="btn btn-ghost" onclick="fpPdf('client')" title="Открывается, когда введены данные FAMA и обе оценки после интервью">Отчёт заказчика</button>
     <button class="btn btn-ghost" onclick="socDownload('/fp/cases/${c.id}/export','ADIN_FP_${c.id}.json')">Скачать JSON</button>`;
 
   const quote = code => a[code] ? `<blockquote class="fp-q"><cite>${e(L.fields[code].label)} (${code})</cite>${e(a[code])}</blockquote>` : '';
@@ -6502,6 +6507,15 @@ function fpDxHtml(c, m) {
     <p class="fp-note">${m.dx_at ? 'Пересчитано ' + new Date(m.dx_at).toLocaleString('ru-RU') + '.' : 'Появятся после сохранения данных FAMA.'} Значимым считается расхождение от ${lim.DX_BLIND} пунктов, для Устремления от ${lim.DX_ASPIRE}. Это рабочий ориентир.</p>
     <div class="tbl-wrap"><table class="fp-t"><thead><tr><th>Сравнение</th><th>Одна сторона</th><th>Другая сторона</th><th class="n">Результат</th><th>Чтение</th></tr></thead><tbody>
     ${rows.map(([k, n, p, q, r, h]) => `<tr><td><strong>${n}</strong><div class="fp-note" style="margin:0">${k}</div></td><td>${e(p)}</td><td>${e(q)}</td><td class="n"><strong>${r}</strong>${big.has(k) ? '<br><span class="badge badge-opened">значимое</span>' : ''}</td><td>${e(h)}</td></tr>`).join('')}</tbody></table></div>${dyn}</div>`;
+}
+
+// Печатные формы строятся из сохранённых данных кейса и замера, открытого в карточке.
+function fpPdf(kind) {
+  if (FP.dirty) { toast('Сначала сохраните изменения: отчёт строится по сохранённым данным', true); return; }
+  const m = fpMeasure(), lang = FP.lang = $('fp-lang').value;
+  toast('Готовим PDF...');
+  socDownload('/fp/cases/' + FP.card.id + '/pdf?kind=' + kind + '&lang=' + lang + (kind === 'answers' || m.isNew ? '' : '&n=' + m.n),
+    'FP_' + FP.card.id + '_' + kind + '.pdf');
 }
 
 function fpPick(n) {
