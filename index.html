@@ -158,7 +158,18 @@ select{color:var(--ink)}
 .trk-form textarea,.trk textarea{min-height:56px}
 .tls{border-top:1px solid var(--border);margin-top:14px;padding-top:12px}
 .tls-stage{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin:8px 0}
-.tls-stage textarea{width:100%;min-height:320px;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5}
+.tls-md{width:100%;min-height:260px;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5}
+.tlf{margin:6px 0}.tlf>label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:2px}
+.tlf textarea,.tlf input,.tlf select{width:100%;font-size:13px;line-height:1.45}
+.tlf textarea{min-height:0;resize:vertical;font-family:inherit}
+.tlf-group{border-left:2px solid var(--border);padding-left:10px;margin:8px 0}
+.tlf-group>.tlf-h{font-size:12.5px;font-weight:600;margin:4px 0}
+.tlf-card{border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;margin:6px 0;background:var(--surface,#fff)}
+.tlf-card.off{opacity:.55;background:var(--bg)}.tlf-card.off .tlf-body{display:none}
+.tlf-card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.tlf-ev{font-size:12px;color:var(--muted);margin:2px 0 2px 12px}
+.tlf .edited,.tlf textarea.edited,.tlf input.edited,.tlf select.edited{border-color:#c8432a;background:#fff8f5}
+.tlf-step{font-size:14px;font-weight:700;margin:14px 0 4px}
 .tls-warn{font-size:12px;color:#8a5a00;margin:4px 0 8px;padding-left:16px}
 .tls-cmd{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:var(--bg);padding:6px 8px;border-radius:var(--radius);user-select:all;word-break:break-all}
 .prof-hist-day{font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}
@@ -6550,11 +6561,13 @@ function renderTelos(p, t) {
           <span class="trk-opt"> сдан ${fmtDate(x.submitted_at)}${x.cost_usd != null ? ' · ≈ $' + x.cost_usd.toFixed(2) : ''}${x.approved_at ? ' · утверждён ' + fmtDate(x.approved_at) : ''}</span></summary>
         ${(x.open_errors || []).length ? `<div class="tls-warn"><b>Неснятые ошибки проверки:</b><ul>${x.open_errors.map(w => `<li>${ipEsc(w)}</li>`).join('')}</ul></div>` : ''}
         ${(x.warnings || []).length ? `<div class="tls-warn"><b>Замечания нарратологу:</b><ul>${x.warnings.map(w => `<li>${ipEsc(w)}</li>`).join('')}</ul></div>` : ''}
-        <p class="prof-hint">${x.status === 'draft' ? 'Правьте текст прямо здесь. Снять нарратив или вариант — напишите об этом в тексте («снять Н3»): следующий этап это учтёт.' : 'Этот текст TELOS берёт в следующий этап.'}</p>
-        <textarea id="tls-md-${x.id}"${x.status === 'draft' ? '' : ' readonly'}>${ipEsc(x.approved_md || x.draft_md)}</textarea>
+        <p class="prof-hint">${x.status === 'draft' ? 'Правьте поля прямо здесь; изменённые подсвечены. Нарратив, опору или вариант снимает кнопка «Снять»: дальше TELOS их не разбирает. Цитаты корпуса не правятся.' : 'Эти данные с вашей правкой TELOS берёт в следующий этап и в карточку FP.'}</p>
+        <div id="tls-form-${x.id}">${tlsForm(x)}</div>
+        <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px">Текст черновика TELOS целиком (для чтения)</summary><textarea class="tls-md" readonly>${ipEsc(x.draft_md)}</textarea></details>
         <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
           ${x.status === 'draft' ? `<button class="btn btn-navy btn-sm" onclick="tlsApprove(${t.id}, ${x.id})">Утвердить этап</button>
-            <button class="btn btn-ghost btn-sm" onclick="tlsRestore(${t.id}, ${x.id})">Вернуть текст TELOS</button>` : ''}
+            <button class="btn btn-ghost btn-sm" onclick="tlsSave(${t.id}, ${x.id})">Сохранить правку</button>
+            <button class="btn btn-ghost btn-sm" onclick="tlsRestore(${t.id}, ${x.id})">Вернуть всё как у TELOS</button>` : ''}
           ${x.status === 'approved' && !run.stages.some(y => y.stage > x.stage && y.status !== 'superseded') ? `<button class="btn btn-ghost btn-sm" onclick="tlsReopen(${t.id}, ${x.id})">Вернуть на правку</button>` : ''}
         </div></details>`).join('')}`;
   }
@@ -6562,7 +6575,92 @@ function renderTelos(p, t) {
 }
 
 const tlsStage = (tid, sid) => PROF.data.tracks.find(z => z.id === tid).telos.stages.find(z => z.id === sid);
-function tlsRestore(tid, sid) { $('tls-md-' + sid).value = tlsStage(tid, sid).draft_md; }
+const TLS_DROP = {};   // снятые в форме id, по этапу
+const TLS_EVIDENCE = ['evidence', 'lived_evidence', 'corpus_support'];
+
+// Форма полей этапа по схемам шагов, которые сдал TELOS.
+function tlsForm(x) {
+  const form = x.form || {};
+  const labels = form.labels || {};
+  const data = x.status === 'approved' ? x.approved_outputs : (x.edit_data || x.outputs);
+  const ro = x.status !== 'draft';
+  TLS_DROP[x.id] = new Set(x.dropped_ids || []);
+  const lab = (k, parent) => labels[parent + '.' + k] || labels[k] || k;
+  const pa = path => ipEsc(JSON.stringify(path));
+  const rows = v => Math.min(12, Math.max(1, Math.ceil(String(v || '').length / 95) + (String(v || '').match(/\n/g) || []).length));
+  const field = (path, sch, v, k, parent) => {
+    const L = `<label>${ipEsc(lab(k, parent))}</label>`;
+    if (!sch || v === undefined) return '';
+    if (k === 'editor') {
+      const e = v || {};
+      return (e.applied || []).length || (e.dropped_ids || []).length ? `<div class="tlf-ev">TELOS учёл правку: ${ipEsc((e.applied || []).join('; '))}${(e.dropped_ids || []).length ? ' · снято: ' + ipEsc(e.dropped_ids.join(', ')) : ''}</div>` : '';
+    }
+    if (TLS_EVIDENCE.includes(k) || (sch.type === 'array' && sch.items && (sch.items.props || []).some(([q]) => q === 'quote'))) {
+      return (v || []).length ? `<div class="tlf">${L}${v.map(e => `<div class="tlf-ev">№ ${e.n} «${ipEsc(e.quote)}»${e.ru ? ' — ' + ipEsc(e.ru) : ''}</div>`).join('')}</div>` : '';
+    }
+    if (sch.type === 'string' && sch.enum) {
+      return `<div class="tlf">${L}<select data-p="${pa(path)}" data-k="str"${ro ? ' disabled' : ''}>${(sch.enum.includes(v) ? sch.enum : [v, ...sch.enum]).map(o => `<option${o === v ? ' selected' : ''}>${ipEsc(o)}</option>`).join('')}</select></div>`;
+    }
+    if (sch.type === 'string') return `<div class="tlf">${L}<textarea rows="${rows(v)}" data-p="${pa(path)}" data-k="str"${ro ? ' readonly' : ''}>${ipEsc(v)}</textarea></div>`;
+    if (sch.type === 'integer' || sch.type === 'number') return `<div class="tlf">${L}<input type="number" step="any" value="${ipEsc(v)}" data-p="${pa(path)}" data-k="num"${ro ? ' readonly' : ''}></div>`;
+    if (sch.type === 'array' && sch.items && sch.items.type !== 'object') {
+      const hint = sch.items.enum ? ` <span class="trk-opt">(по одному на строку; варианты: ${ipEsc(sch.items.enum.join(', '))})</span>` : ' <span class="trk-opt">(по одному на строку)</span>';
+      if (sch.items.type === 'integer') return `<div class="tlf">${L}<input value="${ipEsc((v || []).join(', '))}" readonly></div>`;
+      return `<div class="tlf"><label>${ipEsc(lab(k, parent))}${ro ? '' : hint}</label><textarea rows="${Math.max(1, (v || []).length)}" data-p="${pa(path)}" data-k="lines"${ro ? ' readonly' : ''}>${ipEsc((v || []).join('\n'))}</textarea></div>`;
+    }
+    if (sch.type === 'array') {
+      if (!(v || []).length) return '';
+      return `<div class="tlf-group"><div class="tlf-h">${ipEsc(lab(k, parent))}</div>${v.map((it, i) => {
+        const id = it && typeof it.id === 'string' ? it.id : null;
+        const off = id && TLS_DROP[x.id].has(id);
+        const title = [id, it && (it.name || it.title || it.item || it.claim || it.narrative_id || it.variant_id)].filter(Boolean).join(' · ') || '№ ' + (i + 1);
+        return `<div class="tlf-card${off ? ' off' : ''}" ${id ? `data-id="${ipEsc(id)}"` : ''}><div class="tlf-card-h"><span>${ipEsc(title)}${off ? ' — снято' : ''}</span>
+          ${id && !ro ? `<button class="btn btn-ghost btn-sm" onclick="tlsDrop(${x.id}, this)">${off ? 'Вернуть' : 'Снять'}</button>` : ''}</div>
+          <div class="tlf-body">${obj(path.concat(i), sch.items, it, k)}</div></div>`;
+      }).join('')}</div>`;
+    }
+    if (sch.type === 'object') return `<div class="tlf-group"><div class="tlf-h">${ipEsc(lab(k, parent))}</div>${obj(path, sch, v, k)}</div>`;
+    return '';
+  };
+  const obj = (path, sch, v, parent) => (sch.props || [])
+    .filter(([k]) => k !== 'id').map(([k, s2]) => field(path.concat(k), s2, (v || {})[k], k, parent)).join('');
+  return (form.steps || []).filter(([k]) => data && data[k]).map(([k, st]) =>
+    `<div class="tlf-step">${ipEsc(st.title)}</div>${data[k].skipped ? `<p class="prof-hint">${ipEsc(data[k].skipped)}</p>` : obj([k], st.schema, data[k], '')}`).join('')
+    || '<p class="prof-hint">Формы полей у этого этапа нет.</p>';
+}
+
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('[id^="tls-form-"]') && e.target.dataset.p) e.target.classList.add('edited'); });
+
+function tlsDrop(sid, btn) {
+  const card = btn.closest('.tlf-card'); const id = card.dataset.id; const set = TLS_DROP[sid];
+  if (set.has(id)) set.delete(id); else set.add(id);
+  card.classList.toggle('off', set.has(id));
+  btn.textContent = set.has(id) ? 'Вернуть' : 'Снять';
+  card.querySelector('.tlf-card-h span').textContent = card.querySelector('.tlf-card-h span').textContent.replace(/ — снято$/, '') + (set.has(id) ? ' — снято' : '');
+}
+
+// Собрать правку из формы: копия данных этапа с новыми значениями полей.
+function tlsCollect(tid, sid) {
+  const x = tlsStage(tid, sid);
+  const data = JSON.parse(JSON.stringify(x.edit_data || x.outputs));
+  $('tls-form-' + sid).querySelectorAll('[data-p]').forEach(el => {
+    const path = JSON.parse(el.dataset.p);
+    let v = el.value;
+    if (el.dataset.k === 'num') v = v === '' ? null : Number(v);
+    if (el.dataset.k === 'lines') v = v.split('\n').map(z => z.trim()).filter(Boolean);
+    let o = data;
+    for (const k of path.slice(0, -1)) { if (o == null) return; o = o[k]; }
+    if (o != null) o[path[path.length - 1]] = v;
+  });
+  return { edit_data: data, dropped_ids: [...TLS_DROP[sid]] };
+}
+async function tlsSave(tid, sid) {
+  trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body: { action: 'save', ...tlsCollect(tid, sid) } }), 'Правка сохранена');
+}
+async function tlsRestore(tid, sid) {
+  if (!confirm('Убрать всю вашу правку этого этапа и вернуть поля, как их сдал TELOS?')) return;
+  trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body: { action: 'save', edit_data: tlsStage(tid, sid).outputs, dropped_ids: [] } }), 'Поля возвращены как у TELOS');
+}
 function tlsBrief(tid) {
   const v = k => $(`tls-${k}-${tid}`).value;
   const ideas = v('ideas').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf(' — '); return i > 0 ? { title: x.slice(0, i), text: x.slice(i + 3) } : { title: x, text: '' }; });
@@ -6570,9 +6668,10 @@ function tlsBrief(tid) {
     budget: v('budget'), timeline: v('timeline'), desired_narrative: v('desired'), client_ideas: ideas } }, 'Бриф сохранён');
 }
 async function tlsApprove(tid, sid) {
-  const md = $('tls-md-' + sid).value;
-  if (!confirm(md === tlsStage(tid, sid).draft_md ? 'Утвердить этап без правок?' : 'Утвердить этап с вашей правкой? Следующий этап TELOS пойдёт от этого текста.')) return;
-  trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body: { approved_md: md } }), 'Этап утверждён');
+  const body = tlsCollect(tid, sid);
+  const same = JSON.stringify(body.edit_data) === JSON.stringify(tlsStage(tid, sid).outputs) && !body.dropped_ids.length;
+  if (!confirm(same ? 'Утвердить этап без правок?' : 'Утвердить этап с вашей правкой? Следующий этап TELOS пойдёт от этих данных.')) return;
+  trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body }), 'Этап утверждён');
 }
 async function tlsReopen(tid, sid) { trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body: { action: 'reopen' } }), 'Этап снова на правке'); }
 async function tlsDelRun(tid, run) {
