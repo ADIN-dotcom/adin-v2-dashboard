@@ -6548,7 +6548,11 @@ function renderTelos(p, t) {
   const miss = t.next && t.next.kind === 'telos' ? t.next.missing : [];
   const run = t.telos;
   const cmd = `.venv/bin/python agent.py --client ${p.number} --track ${t.id}${run ? ' --run runs/' + run.run : ''}`;
-  const launch = `<p class="prof-hint" style="margin:10px 0 4px">${run ? 'Следующий этап этого прогона' : 'Запуск'} — в папке telos сборщика на Mac. Перед каждым этапом программа называет цену и ждёт согласия.</p>
+  const allOk = run && [1, 2, 3, 4].every(n => run.stages.some(x => x.stage === n && x.status === 'approved'));
+  const s4 = run && run.stages.find(x => x.stage === 4);
+  const fin = s4 && s4.final;
+  const launch = `<p class="prof-hint" style="margin:10px 0 4px">${allOk ? (fin && !fin.stale ? 'Пересобрать окончательный документ' : 'Все этапы утверждены: соберите окончательный документ из утверждённых данных (модель не вызывается, бесплатно)')
+      : (run ? 'Следующий этап этого прогона' : 'Запуск') + ' — в папке telos сборщика на Mac. Перед каждым этапом программа называет цену и ждёт согласия.'}</p>
     <div class="tls-cmd">${ipEsc(cmd)}</div>${miss.length ? `<p class="prof-hint" style="margin-top:6px;color:#a33">До TELOS не хватает: ${miss.map(ipEsc).join('; ')}.</p>` : ''}`;
   let stages = '';
   if (run) {
@@ -6556,6 +6560,11 @@ function renderTelos(p, t) {
     stages = `<div style="margin-top:12px;font-size:13px"><b>Прогон ${ipEsc(run.run)}</b> · расход ≈ $${total.toFixed(2)}
         <button class="btn btn-ghost btn-sm" onclick="tlsDelRun(${t.id}, '${ipEsc(run.run)}')">Удалить прогон</button>
         ${run.other_runs.length ? `<span class="trk-opt"> · прежних прогонов: ${run.other_runs.length}</span>` : ''}</div>
+      ${fin ? `<div style="margin:8px 0;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>Окончательный документ TELOS</b> · собран ${fmtDate(fin.built_at)}
+        ${fin.stale ? '<span class="badge" style="background:#fde8e1;color:#a33">устарел: этап 4 правили после сборки — соберите заново командой выше</span>' : '<span class="badge">по утверждённым данным</span>'}
+        <button class="btn btn-navy btn-sm" onclick="tlsFinal(${t.id}, ${s4.id}, 'docx')">⬇ Word</button>
+        <button class="btn btn-ghost btn-sm" onclick="tlsFinal(${t.id}, ${s4.id}, 'md')">⬇ Markdown</button></div>`
+        : allOk ? '<p class="prof-hint" style="margin:6px 0">Окончательный документ ещё не собран.</p>' : ''}
       ${run.stages.map(x => `<details class="tls-stage"${x.status === 'draft' ? ' open' : ''}><summary style="cursor:pointer">
           <b>Этап ${x.stage}. ${ipEsc(x.label)}</b> · <span class="badge">${TLS_STATUS[x.status]}</span>
           <span class="trk-opt"> сдан ${fmtDate(x.submitted_at)}${x.cost_usd != null ? ' · ≈ $' + x.cost_usd.toFixed(2) : ''}${x.approved_at ? ' · утверждён ' + fmtDate(x.approved_at) : ''}</span></summary>
@@ -6672,6 +6681,16 @@ async function tlsApprove(tid, sid) {
   const same = JSON.stringify(body.edit_data) === JSON.stringify(tlsStage(tid, sid).outputs) && !body.dropped_ids.length;
   if (!confirm(same ? 'Утвердить этап без правок?' : 'Утвердить этап с вашей правкой? Следующий этап TELOS пойдёт от этих данных.')) return;
   trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body }), 'Этап утверждён');
+}
+async function tlsFinal(tid, sid, format) {
+  try {
+    const r = await fetch(`${API}/profiles/${PROF.id}/tracks/${tid}/telos-final/${sid}?format=${format}`, { headers: { 'Authorization': 'Bearer ' + TOKEN } });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); toast('Документ недоступен: ' + (e.error || r.status), true); return; }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filenameFromResponse(r, 'TELOS.' + format); a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (e) { toast('Ошибка соединения', true); }
 }
 async function tlsReopen(tid, sid) { trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body: { action: 'reopen' } }), 'Этап снова на правке'); }
 async function tlsDelRun(tid, run) {
