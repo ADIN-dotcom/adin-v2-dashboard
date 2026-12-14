@@ -433,6 +433,9 @@ td>.btn+.btn{margin-left:4px}
 .fp-blk-h select{padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius);font:inherit;font-size:13px;background:var(--bg);color:var(--ink)}
 .fp-chk{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin:0 0 8px;cursor:pointer}
 .fp-chk input{margin-top:2px}
+.fpt-var{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin:0 0 8px}
+.fpt-var b{font-size:13px}.fpt-var .fpt-hook{color:var(--blue,#2563eb);font-weight:600;font-size:13px;margin:2px 0}
+.fpt-var p{margin:2px 0 6px}.fpt-meta{font-size:12px;color:var(--ink-3);line-height:1.5}div.fpt-meta{margin:0 0 4px}
 .fp-list{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55}
 @media(max-width:640px){.fp-hyp{grid-template-columns:1fr}.fp-prof{gap:14px 8px;font-size:12px}}
 
@@ -735,6 +738,7 @@ td>.btn+.btn{margin-left:4px}
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" id="fp-actions"></div>
         </div>
         <div id="fp-content"><div class="spinner"></div></div>
+        <div id="fp-telos"></div>
         <div id="fp-session"></div>
         <div id="fp-report"></div>
       </div>
@@ -6359,7 +6363,7 @@ async function openFP(id) {
   nav('fp-detail');
   document.querySelector('[data-page="fp"]').classList.add('active');
   FP.card = null; FP.dirty = FP.sDirty = FP.rDirty = false; FP.lang = null; FP.final = null;
-  $('fp-session').innerHTML = ''; $('fp-report').innerHTML = '';
+  $('fp-telos').innerHTML = ''; $('fp-session').innerHTML = ''; $('fp-report').innerHTML = '';
   $('fp-title').textContent = 'Бриф FP'; $('fp-sub').textContent = ''; $('fp-actions').innerHTML = '';
   $('fp-content').innerHTML = '<div class="spinner"></div>';
   const c = await api('/fp/cases/' + id); if (!c) return;
@@ -6612,8 +6616,80 @@ async function fpFinalLoad() {
   if (!d || !FP.card || FP.card.id !== id || FP.finalLang !== lang) return;
   if (d.error) { $('fp-report').innerHTML = `<div class="card fp-card"><div class="card-title">Итоговый отчёт</div><div class="fp-warn">${ipEsc(d.error)}</div></div>`; return; }
   FP.final = d;
+  fpTelosRender();
   if (!FP.sDirty) fpSessionRender();
   fpReportRender();
+}
+
+// ── Результат TELOS™ ─────────────────────────────────────────
+// telos_fp.json пишет TELOS на Mac после каждого этапа. Карта историй уходит в
+// отчёт-анализ, варианты — к сессии, метанарратив и субнарративы — во вход
+// итогового отчёта. Модель здесь не вызывается.
+function fpTelosRender() {
+  const t = FP.final.telos, e = ipEsc;
+  const input = `<input type="file" id="fpt-file" accept=".json,application/json" style="display:none" onchange="fpTelosUpload(this)">`;
+  if (!t) {
+    $('fp-telos').innerHTML = `<div class="card fp-card"><div class="card-title">Результат TELOS™</div>
+      <p class="fp-note">Если по кейсу прошёл TELOS, загрузите выгрузку telos_fp.json из папки прогона. Карта историй среды попадёт в отчёт-анализ, варианты метанарратива — к сессии трансформации, выбранный метанарратив и субнарративы — в итоговый отчёт.</p>
+      ${input}<div class="fp-save"><button class="btn btn-ghost" id="fpt-btn" onclick="$('fpt-file').click()">Загрузить telos_fp.json</button></div></div>`;
+    return;
+  }
+  const s = t.steps, ch = s.choice, list = x => (x && x.length ? x.join(', ') : 'нет');
+  const when = d => (d ? new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—');
+  $('fp-telos').innerHTML = `<div class="card fp-card"><div class="card-title">Результат TELOS™</div>
+    <p class="fp-note">Прогон ${e(t.run || '—')}, выгружен ${when(t.exported_at)}, загружен ${when(t.uploaded_at)}${t.file_name ? ' из ' + e(t.file_name) : ''}. Этапы пройдены: ${list(t.stages_done)}; утверждены нарратологом: ${list(t.stages_approved)}.</p>
+    ${t.open_errors ? `<div class="fp-warn">Неснятых замечаний проверки TELOS: ${t.open_errors}. Их список в черновике TELOS; стоит разобрать до сессии.</div>` : ''}
+    <h4>Истории среды, которые мешают цели · в отчёте-анализе</h4>
+    ${s.inventory.narratives.map(n => `<div class="fpt-meta"><b>${e(n.id)} · ${e(n.name)}</b> — ${e(n.phrase)}${n.weight ? ' · ' + e(n.weight) : ''}</div>`).join('')}
+    <h4>Варианты метанарратива · к сессии</h4>
+    <p class="fp-note">${s.variants ? s.variants.length + ' — список в блоке сессии ниже' : 'Этап 3 ещё не пройден'}</p>
+    <h4>Выбор TELOS · во вход итогового отчёта</h4>
+    ${ch && ch.formula ? `<div class="fpt-var"><b>${e(ch.name)}</b><div class="fpt-hook">${e(ch.hook)}</div><p>${e(ch.formula)}</p>
+      <div class="fpt-meta">Субнарративов: ${ch.subnarratives.length}${ch.stoplist.length ? ' · в стоп-листе: ' + ch.stoplist.length : ''}</div></div>` : '<p class="fp-note">Метанарратив ещё не выбран: в итоговый отчёт уйдёт только карта историй.</p>'}
+    ${input}<div class="fp-save"><button class="btn btn-ghost" id="fpt-btn" onclick="$('fpt-file').click()">Заменить файл</button>
+      <button class="btn btn-ghost" id="fpt-del" onclick="fpTelosRemove()">Убрать из карточки</button></div></div>`;
+}
+
+async function fpTelosUpload(inp) {
+  const f = inp.files[0]; inp.value = '';
+  if (!f) return;
+  if (f.size > 950 * 1024) { toast('Файл больше 950 КБ: сервер его не примет. Загрузите telos_fp.json, а не state.json', true); return; }
+  let file;
+  try { file = JSON.parse(await f.text()); } catch (err) { toast('Это не JSON: загрузите telos_fp.json из папки прогона', true); return; }
+  if (FP.final.telos && !confirm('Заменить загруженный результат TELOS? Итоговый отчёт после этого стоит пересобрать.')) return;
+  const d = await fpFinalCall('/telos', 'PUT', { file, file_name: f.name }, 'fpt-btn');
+  if (!d) return;
+  fpTelosApply(d); toast('Результат TELOS загружен');
+}
+async function fpTelosRemove() {
+  if (!confirm('Убрать результат TELOS из карточки? Отчёт-анализ и следующий черновик итогового отчёта соберутся без него.')) return;
+  const d = await fpFinalCall('/telos', 'DELETE', null, 'fpt-del');
+  if (!d) return;
+  fpTelosApply(d); toast('Результат TELOS убран');
+}
+function fpTelosApply(d) {
+  FP.final = d; fpTelosRender();
+  if (!FP.sDirty) fpSessionRender(); else fpTelosVariants();
+  if (!FP.rDirty) fpReportRender();
+}
+// Варианты к сессии: формулу можно перенести в черновик метанарратива.
+function fpTelosVariants() {
+  const box = $('fpt-variants'), t = FP.final.telos, e = ipEsc;
+  if (!box) return;
+  const vs = t && t.steps.variants;
+  box.innerHTML = !vs || !vs.length ? '' : `<h4>Варианты TELOS к сессии</h4>
+    <p class="fp-note">Выбор делается на сессии с владельцем. Отметки тестов — оценка TELOS: цель · желаемое · покупатели.</p>
+    ${vs.map((v, i) => `<div class="fpt-var"><b>${e(v.id)} · ${e(v.name)}</b>${v.source === 'заказчик' ? ' <span class="fpt-meta">идея заказчика</span>' : ''}
+      <div class="fpt-hook">${e(v.hook)}</div><p>${e(v.formula)}</p>
+      <div class="fpt-meta">Тесты: ${['goal', 'desired', 'customers'].map(k => e((v.tests || {})[k] || '—')).join(' · ')}${v.ethics && v.ethics.conclusion ? ' · этика: ' + e(v.ethics.conclusion) : ''}${(v.truth || []).length ? ' · правдивость: ' + v.truth.map(c => e(c.status)).join(', ') : ''}</div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="fpTelosTake(${i})">В черновик метанарратива</button></div>`).join('')}`;
+}
+function fpTelosTake(i) {
+  const v = FP.final.telos.steps.variants[i], box = $('fps-super_draft');
+  const text = [v.hook, v.formula].filter(Boolean).join('\n');
+  box.value = box.value.trim() ? box.value.trim() + '\n\n' + text : text;
+  FP.sDirty = true; box.focus();
+  toast('Формула варианта ' + v.id + ' добавлена в черновик; сохраните итоги сессии');
 }
 
 function fpSessionRender() {
@@ -6628,7 +6704,9 @@ function fpSessionRender() {
     <div class="fp-form wide" style="margin-top:12px">${FP_SESSION.map(([k, n, h]) => `<div class="field"><label for="fps-${k}">${n}</label><textarea id="fps-${k}" placeholder="${e(h)}">${fpVal(s[k])}</textarea></div>`).join('')}</div>
     <h4>Программы ADIN в предложении</h4>
     ${Object.entries(O.program).map(([k, n]) => `<label class="fp-chk"><input type="checkbox" class="fps-program" value="${k}"${programs.includes(k) ? ' checked' : ''}>${e(n)}</label>`).join('')}
+    <div id="fpt-variants"></div>
     <div class="fp-save"><button class="btn btn-ghost" id="fps-save" onclick="fpSessionSave()">Сохранить итоги сессии</button></div></div>`;
+  fpTelosVariants();
 }
 
 async function fpSessionSave() {
