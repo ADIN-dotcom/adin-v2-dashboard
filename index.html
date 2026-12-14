@@ -425,7 +425,7 @@ td>.btn+.btn{margin-left:4px}
 .fp-row{cursor:pointer}
 #fp-session textarea,#fp-report textarea{width:100%;min-height:62px;field-sizing:content;max-height:420px;line-height:1.5}
 #fpr-form .fp-form,#fp-session .fp-form{align-items:start}
-#fpr-super-story{min-height:150px}
+#fpr-meta-story{min-height:150px}
 .fp-sec{border-top:1px solid var(--border);padding:18px 0 6px}
 .fp-sec>h3{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 12px}
 .fp-blk{border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
@@ -6594,7 +6594,7 @@ async function fpSave() {
 // Черновик пишет модель на сервере, здесь его правят и подтверждают. Состав
 // разделов и подписи приходят с сервера (services/fp/finalText.js).
 const FP_SESSION = [
-  ['super_draft', 'Черновик супернарратива с сессии', 'Словами владельца. Модель сохранит смысл и только прояснит текст'],
+  ['super_draft', 'Черновик метанарратива с сессии', 'Словами владельца. Модель сохранит смысл и только прояснит текст'],
   ['scenario_note', 'Почему выбран этот сценарий', 'Что владелец сказал о выборе, от чего отказался'],
   ['want', 'Явное и интуитивное желание', 'Где совпали, где разошлись и как это разобрали'],
   ['quotes', 'Дословные цитаты владельца', 'По одной в строке'],
@@ -6676,7 +6676,7 @@ function fpReportRender() {
     ${r.stale ? '<div class="fp-warn">После сборки данные кейса изменились. Текст и числа в этом отчёте остались прежними; чтобы их учесть, соберите черновик заново.</div>' : ''}
     ${list('Не заполнено, мешает подтвердить', r.blocking)}${list('Стоит проверить в тексте', r.issues)}
     <div id="fpr-form" oninput="FP.rDirty=true">${d.form.sections.map(fpSectionHtml).join('')}</div>
-    <div class="fp-sec"><h3>Супернарратив готов, если</h3>
+    <div class="fp-sec"><h3>Метанарратив готов, если</h3>
       ${d.form.ready.map(x => `<label class="fp-chk"><input type="checkbox" class="fpr-ready"${r.approved_at ? ' checked disabled' : ''}>${e(x)}</label>`).join('')}</div>
     <div class="fp-save"><button class="btn btn-primary-action" id="fpr-save" onclick="fpReportSave()">Сохранить правку</button>
       <button class="btn btn-ghost" id="fpr-pdf" onclick="fpReportPdf()">${r.approved_at ? 'Скачать PDF' : 'PDF черновика'}</button>
@@ -6730,7 +6730,7 @@ async function fpReportOp(op) {
   if (op === 'discard' && !confirm('Вернуть прошлую версию отчёта? Нынешний текст вместе с правками будет скрыт.')) return;
   // Подтверждается то, что сохранено: несохранённая правка сначала сохраняется отдельно.
   if (op !== 'discard' && FP.rDirty) { toast('Сначала сохраните правку', true); return; }
-  if (op === 'approve' && !ready.every(Boolean)) { toast('Отметьте все пять условий готовности супернарратива', true); return; }
+  if (op === 'approve' && !ready.every(Boolean)) { toast('Отметьте все пять условий готовности метанарратива', true); return; }
   const d = await fpFinalCall('/final/' + r.id + '/' + op, 'POST', { rev: r.rev, ready }, 'fpr-ok');
   if (!d) return;
   const y = window.scrollY;
