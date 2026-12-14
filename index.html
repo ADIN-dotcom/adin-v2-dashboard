@@ -810,6 +810,11 @@ td>.btn+.btn{margin-left:4px}
             <button class="btn btn-ghost" style="margin-top:8px" onclick="changePwd()">Изменить пароль</button>
           </div>
         </div>
+        <div class="card" style="margin-top:20px">
+          <div class="card-title"><span>Доступ программ Mac</span><button class="btn btn-ghost btn-sm" onclick="loadMacAccess()">↻ Обновить</button></div>
+          <p class="prof-hint">Сборщик FAMA и TELOS обращаются к профилям клиентов по ключу программ Mac. Ключ лежит только в связке ключей на Mac; на сервере — его хэш. Права — только профили этого контура.</p>
+          <div id="mac-access"><div class="spinner"></div></div>
+        </div>
       </div>
 
     </div>
@@ -1587,6 +1592,7 @@ function nav(page) {
   if (page === 'home') loadHome();
   if (page === 'groups') loadGroups();
   if (page === 'profiles') loadProfiles();
+  if (page === 'settings') loadMacAccess();
   if (page === 'participants') { loadGroupsFilter(); loadParticipants(1); }
   if (page === 'ni-analytics') { loadNIGroupFilter(); loadNIAnalytics(); }
   if (page === 'pn-profiles') loadPNProfiles();
@@ -6602,6 +6608,24 @@ async function profDelete() {
   if (!d) return;
   if (d.error) { toast(d.error, true); return; }
   toast('Профиль удалён'); nav('profiles');
+}
+
+// Доступ программ Mac: настроен ли ключ на этом контуре и последние обращения.
+async function loadMacAccess() {
+  const box = $('mac-access'); if (!box) return;
+  box.innerHTML = '<div class="spinner"></div>';
+  const d = await api('/profiles/mac-access'); if (!d) return;
+  if (d.error) { box.innerHTML = `<p class="prof-hint">${ipEsc(d.error)}</p>`; return; }
+  const state = d.configured
+    ? `<p style="font-size:13px;margin:0 0 12px">Контур ${ipEsc(d.contour)}: ключ настроен.</p>`
+    : `<p style="font-size:13px;margin:0 0 12px">Контур ${ipEsc(d.contour)}: ключ не настроен — программы Mac сюда не пускаются.</p>`;
+  const rows = d.recent.length ? `<div class="tbl-wrap"><table><thead><tr><th>Когда</th><th>Программа</th><th>Запрос</th><th>Профиль</th><th>Ответ</th></tr></thead><tbody>${d.recent.map(r => `<tr>
+      <td style="white-space:nowrap">${new Date(r.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+      <td>${ipEsc(r.program_label)}</td><td><code style="font-size:11.5px">${ipEsc(r.method + ' ' + r.path.replace(/^\/api\/mac/, ''))}</code></td>
+      <td>${ipEsc(r.profile_number || '—')}</td>
+      <td>${r.status < 300 ? 'принят' : r.status === 401 ? 'неверный ключ' : r.status === 409 ? 'чужой контур' : r.status === 404 ? 'не найден' : 'ошибка ' + r.status}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="prof-hint" style="margin:0">Обращений пока не было.</p>';
+  box.innerHTML = state + rows;
 }
 
 // Несохранённые данные фасилитатора не теряются молча.
