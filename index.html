@@ -6716,25 +6716,33 @@ function fpReportCollect() {
   }));
 }
 
-async function fpReportSave() {
-  const r = FP.final.report;
-  const d = await fpFinalCall('/final/' + r.id, 'PUT', { rev: r.rev, content: fpReportCollect() }, 'fpr-save');
-  if (!d) return false;
+// Отметки условий готовности переживают перерисовку: раньше сохранение правки
+// их сбрасывало, и подтверждение молча останавливалось на «отметьте пять условий».
+const fpReady = () => [...document.querySelectorAll('.fpr-ready')].map(x => x.checked);
+function fpReportRerender(d, ready) {
   const y = window.scrollY;
   FP.final = d; fpReportRender(); window.scrollTo(0, y);
-  toast('Правка сохранена');
+  if (ready && !d.report.approved_at) document.querySelectorAll('.fpr-ready').forEach((x, i) => { x.checked = !!ready[i]; });
+}
+async function fpReportSave(quiet) {
+  const r = FP.final.report, ready = fpReady();
+  const d = await fpFinalCall('/final/' + r.id, 'PUT', { rev: r.rev, content: fpReportCollect() }, 'fpr-save');
+  if (!d) return false;
+  fpReportRerender(d, ready);
+  if (!quiet) toast('Правка сохранена');
   return true;
 }
 async function fpReportOp(op) {
-  const r = FP.final.report, ready = [...document.querySelectorAll('.fpr-ready')].map(x => x.checked);
+  const ready = fpReady();
   if (op === 'discard' && !confirm('Вернуть прошлую версию отчёта? Нынешний текст вместе с правками будет скрыт.')) return;
-  // Подтверждается то, что сохранено: несохранённая правка сначала сохраняется отдельно.
-  if (op !== 'discard' && FP.rDirty) { toast('Сначала сохраните правку', true); return; }
   if (op === 'approve' && !ready.every(Boolean)) { toast('Отметьте все пять условий готовности метанарратива', true); return; }
+  // Подтверждается то, что сохранено: несохранённая правка сохраняется перед подтверждением.
+  if (op === 'approve' && FP.rDirty && !await fpReportSave(true)) return;
+  if (op === 'unapprove' && FP.rDirty) { toast('Сначала сохраните правку', true); return; }
+  const r = FP.final.report;
   const d = await fpFinalCall('/final/' + r.id + '/' + op, 'POST', { rev: r.rev, ready }, 'fpr-ok');
   if (!d) return;
-  const y = window.scrollY;
-  FP.final = d; fpReportRender(); window.scrollTo(0, y);
+  fpReportRerender(d); // после снятия подтверждения условия отмечаются заново
   toast({ approve: 'Отчёт подтверждён', unapprove: 'Подтверждение снято', discard: 'Возвращена прошлая версия' }[op]);
 }
 async function fpBuild() {
