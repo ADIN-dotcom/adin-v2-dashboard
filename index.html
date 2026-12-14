@@ -137,6 +137,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 select{color:var(--ink)}
 
+/* ПРОФИЛЬ КЛИЕНТА */
+.prof-layer{margin-bottom:18px}
+.prof-layer .card-title{margin-bottom:10px}
+.prof-hint{font-size:12px;color:var(--ink-3);line-height:1.5;margin:0 0 10px}
+.prof-dept td:first-child{padding-left:28px;color:var(--ink-2)}
+.prof-tests{display:flex;flex-wrap:wrap;gap:4px}
+.prof-bind{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.prof-bind select{padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);font-size:12.5px;max-width:340px}
+
 /* METRICS */
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:28px}
 .metric{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
@@ -466,6 +475,8 @@ td>.btn+.btn{margin-left:4px}
     </div>
     <nav class="sb-nav">
       <div class="sb-link active" onclick="nav('home')" data-page="home"><span class="sb-ico">🏠</span> Главная</div>
+      <div class="sb-section">Клиенты</div>
+      <div class="sb-link" onclick="nav('profiles')" data-page="profiles"><span class="sb-ico">🗂️</span> Профили клиентов</div>
       <div class="sb-section">Участники</div>
       <div class="sb-link" onclick="nav('groups')" data-page="groups"><span class="sb-ico">📁</span> Группы</div>
       <div class="sb-link" onclick="nav('participants')" data-page="participants"><span class="sb-ico">👥</span> Участники</div>
@@ -504,6 +515,25 @@ td>.btn+.btn{margin-left:4px}
           <div class="card-title">Последние завершённые тесты</div>
           <div class="tbl-wrap" id="home-recent"><div class="spinner"></div></div>
         </div>
+      </div>
+
+      <!-- ПРОФИЛИ КЛИЕНТОВ -->
+      <div id="page-profiles" class="page">
+        <div class="page-header">
+          <div><div class="page-title">Профили клиентов</div><div class="page-sub">Кто клиент и всё, что система о нём знает: группы, отчёты, цели, голос владельца</div></div>
+          <button class="btn btn-navy" onclick="profNewToggle()">+ Новый профиль</button>
+        </div>
+        <div id="prof-new" class="card" style="display:none"></div>
+        <div id="prof-list"><div class="spinner"></div></div>
+      </div>
+      <div id="page-profile-detail" class="page">
+        <div class="page-header">
+          <div style="display:flex;align-items:center;gap:12px">
+            <button class="btn btn-ghost btn-sm" onclick="nav('profiles')">← Назад</button>
+            <div><div class="page-title" id="prof-title">Профиль клиента</div><div class="page-sub" id="prof-sub"></div></div>
+          </div>
+        </div>
+        <div id="prof-content"><div class="spinner"></div></div>
       </div>
 
       <!-- ГРУППЫ -->
@@ -1546,6 +1576,7 @@ function nav(page) {
   if (el) el.classList.add('active');
   if (page === 'home') loadHome();
   if (page === 'groups') loadGroups();
+  if (page === 'profiles') loadProfiles();
   if (page === 'participants') { loadGroupsFilter(); loadParticipants(1); }
   if (page === 'ni-analytics') { loadNIGroupFilter(); loadNIAnalytics(); }
   if (page === 'pn-profiles') loadPNProfiles();
@@ -6352,6 +6383,163 @@ async function loadFP() {
       <td>${FP_STATUS[c.status] || ''}</td>
       <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openFP(${c.id})">Открыть</button></td></tr>`).join('')}</tbody>
   </table></div></div>`;
+}
+
+// ── ПРОФИЛИ КЛИЕНТОВ ──────────────────────────────────────────
+// Профиль ссылается на группы и карточки FP, ничего не копирует. Имён
+// участников в нём нет; бренд в карточке FP — данные самой карточки.
+const PROF = { id: null, data: null };
+const PROF_KIND = { company: 'Компания', owner: 'Владелец без команды' };
+
+function profNewToggle(show) {
+  const box = $('prof-new');
+  const open = show != null ? show : box.style.display === 'none';
+  box.style.display = open ? '' : 'none';
+  if (!open) return;
+  box.innerHTML = `<div class="card-title">Новый профиль</div>
+    <div class="form-row">
+      <div class="field"><label>Название клиента</label><input id="prof-new-name" maxlength="255" placeholder="Например, ПЭК"></div>
+      <div class="field"><label>Вид</label><select id="prof-new-kind"><option value="company">Компания</option><option value="owner">Владелец без команды</option></select></div>
+    </div>
+    <div class="field"><label>Сфера</label><input id="prof-new-sector" maxlength="500"></div>
+    <div style="display:flex;gap:8px"><button class="btn btn-navy btn-sm" onclick="profCreate()">Создать</button><button class="btn btn-ghost btn-sm" onclick="profNewToggle(false)">Отмена</button></div>`;
+  $('prof-new-name').focus();
+}
+
+async function profCreate() {
+  const name = $('prof-new-name').value.trim();
+  if (!name) { toast('Укажите название клиента', true); return; }
+  const d = await api('/profiles', { method: 'POST', body: { name, kind: $('prof-new-kind').value, sector: $('prof-new-sector').value } });
+  if (!d) return;
+  if (d.error) { toast(d.error, true); return; }
+  profNewToggle(false);
+  openProfile(d.id);
+}
+
+async function loadProfiles() {
+  const box = $('prof-list');
+  box.innerHTML = '<div class="spinner"></div>';
+  const d = await api('/profiles'); if (!d) return;
+  if (d.error) { box.innerHTML = `<div class="empty-state"><div class="empty-state-text">${ipEsc(d.error)}</div></div>`; return; }
+  if (!d.length) {
+    box.innerHTML = '<div class="empty-state"><div class="empty-state-text">Профилей пока нет. Создайте профиль и привяжите к нему группы компании и карточки FP.</div></div>';
+    return;
+  }
+  box.innerHTML = `<div class="card" style="padding:0"><div class="tbl-wrap"><table>
+    <thead><tr><th>Номер</th><th>Клиент</th><th>Вид</th><th>Групп</th><th>Людей</th><th>Карточек FP</th><th>Создан</th><th></th></tr></thead>
+    <tbody>${d.map(p => `<tr class="fp-row" onclick="openProfile(${p.id})"${p.status === 'archived' ? ' style="opacity:.55"' : ''}>
+      <td><span class="badge">${ipEsc(p.number)}</span></td>
+      <td><strong>${ipEsc(p.name)}</strong>${p.sector ? `<div class="fp-note" style="margin:0">${ipEsc(p.sector)}</div>` : ''}</td>
+      <td>${PROF_KIND[p.kind] || ''}${p.status === 'archived' ? ' · в архиве' : ''}</td>
+      <td>${p.groups}</td><td>${p.people}</td><td>${p.fp_cases}</td><td>${fmtDate(p.created_at)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openProfile(${p.id})">Открыть</button></td></tr>`).join('')}</tbody>
+  </table></div></div>`;
+}
+
+async function openProfile(id) {
+  nav('profile-detail');
+  document.querySelector('[data-page="profiles"]').classList.add('active');
+  PROF.id = id; PROF.data = null;
+  $('prof-title').textContent = 'Профиль клиента'; $('prof-sub').textContent = '';
+  $('prof-content').innerHTML = '<div class="spinner"></div>';
+  const [p, free] = await Promise.all([api('/profiles/' + id), api('/profiles/free')]);
+  if (!p || !free) return;
+  if (p.error) { $('prof-content').innerHTML = `<div class="empty-state"><div class="empty-state-text">${ipEsc(p.error)}</div></div>`; return; }
+  PROF.data = p; PROF.free = free.error ? { groups: [], fp_cases: [] } : free;
+  renderProfile();
+}
+
+function renderProfile() {
+  const p = PROF.data, free = PROF.free;
+  $('prof-title').textContent = p.number + ' · ' + p.name;
+  $('prof-sub').textContent = (PROF_KIND[p.kind] || '') + (p.status === 'archived' ? ' · в архиве' : '') + ' · создан ' + fmtDate(p.created_at);
+  const groupName = id => (p.groups.find(g => g.id === id) || {}).name || '';
+  const companies = p.groups.filter(g => !g.parent_id);
+
+  const who = `<div class="card prof-layer"><div class="card-title">Кто клиент</div>
+    <div class="form-row">
+      <div class="field"><label>Название</label><input id="prof-name" maxlength="255" value="${ipEsc(p.name)}"></div>
+      <div class="field"><label>Вид</label><select id="prof-kind">${Object.entries(PROF_KIND).map(([k, v]) => `<option value="${k}"${p.kind === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+    </div>
+    <div class="field"><label>Сфера</label><input id="prof-sector" maxlength="500" value="${ipEsc(p.sector || '')}"></div>
+    <div class="field"><label>Заметка</label><textarea id="prof-note" maxlength="4000" placeholder="Что важно знать о клиенте: без имён участников">${ipEsc(p.note || '')}</textarea></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-navy btn-sm" onclick="profSave()">Сохранить</button>
+      <button class="btn btn-ghost btn-sm" onclick="profArchive()">${p.status === 'archived' ? 'Вернуть из архива' : 'В архив'}</button>
+      ${!p.groups.length && !p.fp_cases.length ? '<button class="btn btn-ghost btn-sm" onclick="profDelete()">Удалить пустой профиль</button>' : ''}
+    </div></div>`;
+
+  const groupRows = p.groups.map(g => `<tr${g.parent_id ? ' class="prof-dept"' : ''}>
+      <td>${g.parent_id ? '↳ ' : '<strong>'}${ipEsc(g.name)}${g.parent_id ? '' : '</strong>'}</td>
+      <td>${g.people}</td>
+      <td><div class="prof-tests">${g.tests.length ? g.tests.map(t => `<span class="badge">${ipEsc(t.label)}: ${t.n}</span>`).join('') : '—'}</div></td>
+      <td>${g.reports.length ? g.reports.map(ipEsc).join('<br>') : '—'}</td>
+      <td>${g.parent_id ? '' : `<button class="btn btn-ghost btn-sm" onclick="profUnbind('groups', ${g.id})">Отвязать</button>`}</td></tr>`).join('');
+  const internal = `<div class="card prof-layer"><div class="card-title">Внутренний слой: группы и тесты</div>
+    <p class="prof-hint">Компания показана вместе с отделами; в строке компании человек считается один раз. Привязывается компания, отделы переходят вместе с ней.</p>
+    ${p.groups.length ? `<div class="tbl-wrap"><table><thead><tr><th>Группа</th><th>Людей</th><th>Завершили тесты</th><th>Отчёты на сервере</th><th></th></tr></thead><tbody>${groupRows}</tbody></table></div>` : '<p class="prof-hint">Групп в профиле нет.</p>'}
+    ${free.groups.length ? `<div class="prof-bind"><select id="prof-free-group"><option value="">Привязать группу…</option>${free.groups.map(g => `<option value="${g.id}">${ipEsc(g.name)}${g.departments ? ' · отделов ' + g.departments : ''}</option>`).join('')}</select>
+      <button class="btn btn-ghost btn-sm" onclick="profBind('groups', 'prof-free-group')">Привязать</button></div>` : ''}
+    </div>`;
+
+  const goals = `<div class="card prof-layer"><div class="card-title">Цели</div>
+    ${p.goals.length ? `<ul class="fp-list">${p.goals.map(g => `<li>${ipEsc(g.statement || 'без формулировки')}${g.deadline ? ' · до ' + fmtDate(g.deadline) : ''}${companies.length > 1 || p.groups.length > 1 ? ` <span class="fp-note">(${ipEsc(groupName(g.group_id))})</span>` : ''}</li>`).join('')}</ul>` : '<p class="prof-hint">Действующих целей в паспортах групп профиля нет.</p>'}
+    </div>`;
+
+  const owner = `<div class="card prof-layer"><div class="card-title">Голос владельца: карточки FP</div>
+    ${p.fp_cases.length ? `<div class="tbl-wrap"><table><thead><tr><th>Бренд</th><th>Код</th><th>Дата</th><th>Статус</th><th>TELOS</th><th></th></tr></thead><tbody>${p.fp_cases.map(c => `<tr>
+      <td><strong>${ipEsc(c.case_brand || '—')}</strong></td><td>${ipEsc(c.code || '—')}</td><td>${fmtDate(c.created_at)}</td>
+      <td>${FP_STATUS[c.status] || ''}</td><td>${c.has_telos ? 'загружен' : '—'}</td>
+      <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" onclick="openFP(${c.id})">Открыть</button> <button class="btn btn-ghost btn-sm" onclick="profUnbind('fp', ${c.id})">Отвязать</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="prof-hint">Карточек FP в профиле нет.</p>'}
+    ${free.fp_cases.length ? `<div class="prof-bind"><select id="prof-free-fp"><option value="">Привязать карточку FP…</option>${free.fp_cases.map(c => `<option value="${c.id}">${ipEsc(c.case_brand || 'без бренда')} · ${ipEsc(c.code || '')} · ${fmtDate(c.created_at)}</option>`).join('')}</select>
+      <button class="btn btn-ghost btn-sm" onclick="profBind('fp', 'prof-free-fp')">Привязать</button></div>` : ''}
+    </div>`;
+
+  const later = `<div class="card prof-layer"><div class="card-title">Дальше в профиле</div>
+    <p class="prof-hint" style="margin:0">Внешний слой (замеры FAMA), история профиля и треки появятся в следующих шагах плана.</p></div>`;
+
+  $('prof-content').innerHTML = who + internal + goals + owner + later;
+}
+
+async function profAfter(d) {
+  if (!d) return;
+  if (d.error) { toast(d.error, true); return; }
+  const free = await api('/profiles/free');
+  PROF.data = d; if (free && !free.error) PROF.free = free;
+  renderProfile();
+}
+
+async function profBind(kind, selectId) {
+  const v = $(selectId).value; if (!v) return;
+  profAfter(await api(`/profiles/${PROF.id}/${kind}/${v}`, { method: 'PUT' }));
+}
+
+async function profUnbind(kind, id) {
+  const what = kind === 'groups' ? 'группу (с отделами)' : 'карточку FP';
+  if (!confirm(`Отвязать ${what} от профиля? Данные группы или карточки не удаляются.`)) return;
+  profAfter(await api(`/profiles/${PROF.id}/${kind}/${id}`, { method: 'DELETE' }));
+}
+
+async function profPatch(body, msg) {
+  const d = await api('/profiles/' + PROF.id, { method: 'PATCH', body });
+  if (!d) return;
+  if (d.error) { toast(d.error, true); return; }
+  Object.assign(PROF.data, d); renderProfile(); toast(msg);
+}
+
+function profSave() {
+  profPatch({ name: $('prof-name').value, kind: $('prof-kind').value, sector: $('prof-sector').value, note: $('prof-note').value }, 'Сохранено');
+}
+function profArchive() {
+  const s = PROF.data.status === 'archived' ? 'active' : 'archived';
+  profPatch({ status: s }, s === 'archived' ? 'Профиль в архиве' : 'Профиль снова активен');
+}
+async function profDelete() {
+  if (!confirm('Удалить пустой профиль?')) return;
+  const d = await api('/profiles/' + PROF.id, { method: 'DELETE' });
+  if (!d) return;
+  if (d.error) { toast(d.error, true); return; }
+  toast('Профиль удалён'); nav('profiles');
 }
 
 // Несохранённые данные фасилитатора не теряются молча.
