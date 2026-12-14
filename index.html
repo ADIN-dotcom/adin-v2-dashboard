@@ -6511,8 +6511,22 @@ function renderProfile() {
       <button class="btn btn-ghost btn-sm" onclick="profBind('fp', 'prof-free-fp')">Привязать</button></div>` : ''}
     </div>`;
 
+  const fama = p.fama || [];
+  const fact = (m, k) => (m.key_facts.find(f => f.key === k) || {}).value || '—';
+  const external = `<div class="card prof-layer"><div class="card-title">Внешний слой: замеры FAMA</div>
+    <p class="prof-hint">Замер сдаёт сборщик FAMA на Mac командой send_fama.py: числа посчитаны тем же расчётом, что и отчёт, корпус фрагментов и PDF хранятся в профиле. Имён комментаторов в корпусе нет.</p>
+    ${fama.length ? `<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Отчёт</th><th>Индекс FAMA</th><th>Голос компании</th><th>Контрнарративы</th><th>Фрагментов</th><th></th></tr></thead><tbody>${fama.map(m => `<tr>
+      <td style="white-space:nowrap">${fmtDate(m.measured_on)}</td>
+      <td><strong>${ipEsc(m.project)}</strong> · ${ipEsc(m.version)}${m.stage === 'draft' ? ' <span class="badge">черновик</span>' : ''}</td>
+      <td><strong>${m.fama_index}%</strong><br><span class="fp-note">${ipEsc(fact(m, 'index.ext_ci'))}</span></td>
+      <td>${ipEsc(fact(m, 'index.brand'))}</td><td>${ipEsc(fact(m, 'index.counter'))}</td>
+      <td>${m.n_total}${m.n_ext != null ? ` <span class="fp-note">(внешних ${m.n_ext})</span>` : ''}</td>
+      <td style="white-space:nowrap">${m.pdf_size ? `<button class="btn btn-ghost btn-sm" onclick="profFamaPdf(${m.id})">⬇ PDF</button> ` : ''}<button class="btn btn-ghost btn-sm" onclick="profFamaDel(${m.id})">Удалить</button></td></tr>`).join('')}</tbody></table></div>`
+      : `<p class="prof-hint" style="margin:0">Замеров FAMA в профиле нет. Сдать отчёт: <code>python3 send_fama.py &lt;проект&gt; --client ${ipEsc(p.number)} --pdf &lt;PDF&gt; --version &lt;версия&gt; --date ГГГГ-ММ-ДД</code> в папке сборщика.</p>`}
+    </div>`;
+
   const later = `<div class="card prof-layer"><div class="card-title">Дальше в профиле</div>
-    <p class="prof-hint" style="margin:0">Внешний слой (замеры FAMA в профиле) и треки появятся в следующих шагах плана.</p></div>`;
+    <p class="prof-hint" style="margin:0">Треки и сдача этапов TELOS в профиль появятся в следующих шагах плана.</p></div>`;
 
   const history = `<div class="card prof-layer"><div class="card-title"><span>История профиля</span>
       <select id="prof-hist-layer" onchange="PROF.histLayer=this.value;renderProfileHistory()" style="font-size:12px;padding:4px 6px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg)"></select></div>
@@ -6520,7 +6534,7 @@ function renderProfile() {
     <div class="prof-note-form"><input type="date" id="prof-note-date"><input id="prof-note-text" maxlength="2000" placeholder="Что произошло: встреча, решение заказчика, договорённость…" onkeydown="if(event.key==='Enter')profNoteAdd()"><button class="btn btn-ghost btn-sm" onclick="profNoteAdd()">Добавить запись</button></div>
     <div id="prof-hist"><div class="spinner"></div></div></div>`;
 
-  $('prof-content').innerHTML = who + internal + goals + owner + history + later;
+  $('prof-content').innerHTML = who + external + internal + goals + owner + history + later;
   $('prof-note-date').value = new Date().toLocaleDateString('sv-SE');
   $('prof-note-date').max = $('prof-note-date').value;
   if (PROF.hist) renderProfileHistory(); else loadProfileHistory();
@@ -6575,6 +6589,23 @@ async function profAfter(d) {
   const free = await api('/profiles/free');
   PROF.data = d; if (free && !free.error) PROF.free = free;
   PROF.hist = null; renderProfile();
+}
+
+async function profFamaPdf(mid) {
+  try {
+    const r = await fetch(`${API}/profiles/${PROF.id}/fama/${mid}/pdf`, { headers: { 'Authorization': 'Bearer ' + TOKEN } });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); toast('PDF недоступен: ' + (e.error || r.status), true); return; }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filenameFromResponse(r, 'FAMA.pdf'); a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (e) { toast('Ошибка соединения', true); }
+}
+
+async function profFamaDel(mid) {
+  const m = (PROF.data.fama || []).find(x => x.id === mid); if (!m) return;
+  if (!confirm(`Удалить замер FAMA «${m.project}, ${m.version}» из профиля вместе с корпусом и PDF? Сборщик может сдать его заново.`)) return;
+  profAfter(await api(`/profiles/${PROF.id}/fama/${mid}`, { method: 'DELETE' }));
 }
 
 async function profBind(kind, selectId) {
