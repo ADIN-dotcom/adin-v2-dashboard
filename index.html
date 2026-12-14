@@ -144,6 +144,16 @@ select{color:var(--ink)}
 .prof-dept td:first-child{padding-left:28px;color:var(--ink-2)}
 .prof-tests{display:flex;flex-wrap:wrap;gap:4px}
 .prof-bind{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.prof-hist-day{font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}
+.prof-hist-day:first-child{margin-top:0}
+.prof-hist-row{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:1.45}
+.prof-hist-row .badge{flex:none;min-width:118px;justify-content:center}
+.prof-hist-row .prof-hist-text{flex:1}
+.prof-hist-del{border:none;background:none;color:var(--ink-4);cursor:pointer;font-size:14px;padding:0 4px}
+.prof-hist-del:hover{color:var(--ink)}
+.prof-note-form{display:grid;grid-template-columns:150px 1fr auto;gap:8px;margin-bottom:14px}
+.prof-note-form input{padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);font-size:13px;color:var(--ink);font-family:inherit}
+@media(max-width:640px){.prof-note-form{grid-template-columns:1fr}.prof-hist-row .badge{min-width:0}}
 .prof-bind select{padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);font-size:12.5px;max-width:340px}
 
 /* METRICS */
@@ -6388,7 +6398,7 @@ async function loadFP() {
 // ── ПРОФИЛИ КЛИЕНТОВ ──────────────────────────────────────────
 // Профиль ссылается на группы и карточки FP, ничего не копирует. Имён
 // участников в нём нет; бренд в карточке FP — данные самой карточки.
-const PROF = { id: null, data: null };
+const PROF = { id: null, data: null, hist: null, histLayer: '', histAll: false };
 const PROF_KIND = { company: 'Компания', owner: 'Владелец без команды' };
 
 function profNewToggle(show) {
@@ -6439,7 +6449,7 @@ async function loadProfiles() {
 async function openProfile(id) {
   nav('profile-detail');
   document.querySelector('[data-page="profiles"]').classList.add('active');
-  PROF.id = id; PROF.data = null;
+  PROF.id = id; PROF.data = null; PROF.hist = null; PROF.histLayer = ''; PROF.histAll = false;
   $('prof-title').textContent = 'Профиль клиента'; $('prof-sub').textContent = '';
   $('prof-content').innerHTML = '<div class="spinner"></div>';
   const [p, free] = await Promise.all([api('/profiles/' + id), api('/profiles/free')]);
@@ -6496,9 +6506,61 @@ function renderProfile() {
     </div>`;
 
   const later = `<div class="card prof-layer"><div class="card-title">Дальше в профиле</div>
-    <p class="prof-hint" style="margin:0">Внешний слой (замеры FAMA), история профиля и треки появятся в следующих шагах плана.</p></div>`;
+    <p class="prof-hint" style="margin:0">Внешний слой (замеры FAMA в профиле) и треки появятся в следующих шагах плана.</p></div>`;
 
-  $('prof-content').innerHTML = who + internal + goals + owner + later;
+  const history = `<div class="card prof-layer"><div class="card-title"><span>История профиля</span>
+      <select id="prof-hist-layer" onchange="PROF.histLayer=this.value;renderProfileHistory()" style="font-size:12px;padding:4px 6px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg)"></select></div>
+    <p class="prof-hint">События слоёв и треков по датам: большая часть собирается из самих записей системы, привязки и архив записываются, свои записи можно добавить. Имён участников здесь нет — не пишите их и в записях.</p>
+    <div class="prof-note-form"><input type="date" id="prof-note-date"><input id="prof-note-text" maxlength="2000" placeholder="Что произошло: встреча, решение заказчика, договорённость…" onkeydown="if(event.key==='Enter')profNoteAdd()"><button class="btn btn-ghost btn-sm" onclick="profNoteAdd()">Добавить запись</button></div>
+    <div id="prof-hist"><div class="spinner"></div></div></div>`;
+
+  $('prof-content').innerHTML = who + internal + goals + owner + history + later;
+  $('prof-note-date').value = new Date().toLocaleDateString('sv-SE');
+  $('prof-note-date').max = $('prof-note-date').value;
+  if (PROF.hist) renderProfileHistory(); else loadProfileHistory();
+}
+
+async function loadProfileHistory() {
+  const id = PROF.id;
+  const h = await api('/profiles/' + id + '/history'); if (!h || id !== PROF.id) return;
+  if (h.error) { if ($('prof-hist')) $('prof-hist').innerHTML = `<p class="prof-hint">${ipEsc(h.error)}</p>`; return; }
+  PROF.hist = h; renderProfileHistory();
+}
+
+function renderProfileHistory() {
+  const box = $('prof-hist'); if (!box || !PROF.hist) return;
+  const ORDER = ['profile', 'internal', 'goals', 'owner', 'external', 'session', 'track', 'note'];
+  const layers = [...new Map(PROF.hist.map(e => [e.layer, e.layer_label])).entries()].sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]));
+  const sel = $('prof-hist-layer');
+  if (sel) sel.innerHTML = '<option value="">Все слои</option>' + layers.map(([k, v]) => `<option value="${k}"${PROF.histLayer === k ? ' selected' : ''}>${ipEsc(v)}</option>`).join('');
+  const list = PROF.hist.filter(e => !PROF.histLayer || e.layer === PROF.histLayer);
+  if (!list.length) { box.innerHTML = '<p class="prof-hint">Событий пока нет.</p>'; return; }
+  const LIMIT = 60, shown = PROF.histAll ? list : list.slice(0, LIMIT);
+  let day = '', html = '';
+  for (const e of shown) {
+    const d = fmtDate(e.at);
+    if (d !== day) { day = d; html += `<div class="prof-hist-day">${d}</div>`; }
+    html += `<div class="prof-hist-row"><span class="badge">${ipEsc(e.layer_label)}</span><span class="prof-hist-text">${ipEsc(e.text)}</span>${e.kind === 'note' ? `<button class="prof-hist-del" title="Удалить запись" onclick="profNoteDel(${e.id})">×</button>` : ''}</div>`;
+  }
+  if (list.length > shown.length) html += `<div style="margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="PROF.histAll=true;renderProfileHistory()">Показать все: ${list.length}</button></div>`;
+  box.innerHTML = html;
+}
+
+async function profNoteAdd() {
+  const text = $('prof-note-text').value.trim();
+  if (!text) { toast('Напишите, что произошло', true); return; }
+  const h = await api('/profiles/' + PROF.id + '/events', { method: 'POST', body: { text, date: $('prof-note-date').value } });
+  if (!h) return;
+  if (h.error) { toast(h.error, true); return; }
+  $('prof-note-text').value = ''; PROF.hist = h; renderProfileHistory(); toast('Запись добавлена');
+}
+
+async function profNoteDel(eid) {
+  if (!confirm('Удалить запись из истории?')) return;
+  const h = await api('/profiles/' + PROF.id + '/events/' + eid, { method: 'DELETE' });
+  if (!h) return;
+  if (h.error) { toast(h.error, true); return; }
+  PROF.hist = h; renderProfileHistory();
 }
 
 async function profAfter(d) {
@@ -6506,7 +6568,7 @@ async function profAfter(d) {
   if (d.error) { toast(d.error, true); return; }
   const free = await api('/profiles/free');
   PROF.data = d; if (free && !free.error) PROF.free = free;
-  renderProfile();
+  PROF.hist = null; renderProfile();
 }
 
 async function profBind(kind, selectId) {
@@ -6524,7 +6586,7 @@ async function profPatch(body, msg) {
   const d = await api('/profiles/' + PROF.id, { method: 'PATCH', body });
   if (!d) return;
   if (d.error) { toast(d.error, true); return; }
-  Object.assign(PROF.data, d); renderProfile(); toast(msg);
+  Object.assign(PROF.data, d); PROF.hist = null; renderProfile(); toast(msg);
 }
 
 function profSave() {
