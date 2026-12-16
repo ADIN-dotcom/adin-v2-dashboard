@@ -621,6 +621,7 @@ td>.btn+.btn{margin-left:4px}
               <option value="profils_societe">Société · PN</option>
               <option value="goal_questions">Вопросы о целях компании</option>
               <option value="brand_fp">Бриф FP</option>
+        <option value="brand_brief">Бриф «Нарратив бренда»</option>
             </select>
           </div>
           <div>
@@ -847,6 +848,19 @@ td>.btn+.btn{margin-left:4px}
 
     </div>
   
+      <div class="modal-bg" id="modal-brief">
+        <div class="modal" style="max-width:760px">
+          <div class="modal-title">
+            <span id="modal-brief-title">Бриф «Нарратив бренда»</span>
+            <button class="modal-close" onclick="closeModal('modal-brief')">×</button>
+          </div>
+          <div id="modal-brief-content"></div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('modal-brief')">Закрыть</button>
+          </div>
+        </div>
+      </div>
+
       <div class="modal-bg" id="modal-societe-detail">
         <div class="modal" style="max-width:720px">
           <div class="modal-title">
@@ -1028,6 +1042,7 @@ td>.btn+.btn{margin-left:4px}
         <option value="profils_societe">Société · PN</option>
         <option value="goal_questions">Вопросы о целях компании</option>
         <option value="brand_fp">Бриф FP</option>
+        <option value="brand_brief">Бриф «Нарратив бренда»</option>
       </select>
     </div>
     <div class="field"><label>Язык теста</label>
@@ -1064,6 +1079,7 @@ td>.btn+.btn{margin-left:4px}
         <option value="profils_societe">Société · PN</option>
         <option value="goal_questions">Вопросы о целях компании</option>
         <option value="brand_fp">Бриф FP</option>
+        <option value="brand_brief">Бриф «Нарратив бренда»</option>
       </select>
     </div>
     <!-- Группа нужна вопросам о цели (без неё код не открывается) и SN —
@@ -1128,6 +1144,7 @@ td>.btn+.btn{margin-left:4px}
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" class="ui-test" value="profils_societe"> Société · PN</label>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" class="ui-test" value="goal_questions"> Вопросы о целях компании</label>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" class="ui-test" value="brand_fp"> Бриф FP</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" class="ui-test" value="brand_brief"> Бриф «Нарратив бренда»</label>
       </div>
     </div>
     <div class="field"><label>Группа (необязательно)</label>
@@ -1189,6 +1206,7 @@ td>.btn+.btn{margin-left:4px}
         <option value="profils_societe">Société · PN</option>
         <option value="goal_questions">Вопросы о целях компании</option>
         <option value="brand_fp">Бриф FP</option>
+        <option value="brand_brief">Бриф «Нарратив бренда»</option>
       </select>
     </div>
     <div class="field"><label>Язык теста</label>
@@ -1382,6 +1400,11 @@ td>.btn+.btn{margin-left:4px}
           <div class="test-type-name">Бриф FP</div>
           <div class="test-type-desc">Нарратив бренда · Первое лицо</div>
         </button>
+        <button class="test-type-btn" onclick="selectTestType('brand_brief',this)">
+          <div class="test-type-icon">📝</div>
+          <div class="test-type-name">Бриф «Нарратив бренда»</div>
+          <div class="test-type-desc">Единая анкета для того, кто решает</div>
+        </button>
         <button class="test-type-btn" onclick="selectTestType('personal_narrative',this)">
   <div class="test-type-icon">🪞</div>
   <div class="test-type-name">Личный нарратив</div>
@@ -1561,6 +1584,7 @@ const TEST_LABELS = {
   narrative_status: 'Нарр. статус',
   goal_questions: 'Вопросы о целях',
   brand_fp: 'Бриф FP',
+  brand_brief: 'Бриф',
   personal_narrative: 'Личный нарратив'
 };
 const STATUS_LABELS = { pending:'Ожидает', sent:'Отправлен', opened:'Открыт', completed:'Завершён', expired:'Истёк' };
@@ -1745,7 +1769,7 @@ function appendGroupOptions(sel, groups) {
 // Строка «сколько людей завершили каждый тест» на карточке группы.
 const GROUP_TEST_LABELS = [
   ['ni_test', 'TIN'], ['narrative_status', 'SN'], ['profils_questionnaire', 'Personne · PN'],
-  ['profils_societe', 'Société · PN'], ['profils_both', 'PN (оба)'], ['personal_narrative', 'Личный нарратив'], ['brand_fp', 'Бриф FP']
+  ['profils_societe', 'Société · PN'], ['profils_both', 'PN (оба)'], ['personal_narrative', 'Личный нарратив'], ['brand_fp', 'Бриф FP'], ['brand_brief', 'Бриф']
 ];
 function groupTestsLine(counts) {
   return GROUP_TEST_LABELS.filter(([type]) => counts && counts[type])
@@ -2165,7 +2189,7 @@ async function openParticipantDetail(id) {
           <span style="font-size:12px;color:var(--ink-faint)">${fmtDate(i.sent_at)}</span>
           ${i.status !== 'completed' ? `<button class="btn btn-ghost-red btn-sm" title="Удалить приглашение" onclick="deleteInvitation(${i.id},${d.id},'${TEST_LABELS[i.test_type]||i.test_type}',\'${i.code||''}\')">🗑</button>` : ''}
           ${i.status === 'completed' && i.test_type === 'brand_fp' ? `<button class="btn btn-teal btn-sm" onclick="openFPByCode('${i.code||''}')">Бриф</button>` : ''}
-          ${i.status === 'completed' && i.test_type !== 'ni_test' && i.test_type !== 'brand_fp' ? `<button class="btn btn-teal btn-sm" onclick="openPNProfile(${i.id},'${(d.name||d.email||'Участник').replace(/'/g,"\\'")}','${d.company||''}')">Профиль</button>` : ''}
+          ${i.status === 'completed' && i.test_type !== 'ni_test' && i.test_type !== 'brand_fp' && i.test_type !== 'brand_brief' ? `<button class="btn btn-teal btn-sm" onclick="openPNProfile(${i.id},'${(d.name||d.email||'Участник').replace(/'/g,"\\'")}','${d.company||''}')">Профиль</button>` : ''}
         </div>
       </div>`).join('');
 
@@ -2354,6 +2378,7 @@ const BADGE_TEST_LABELS = {
   narrative_status: 'Нарр. статус',
   goal_questions: 'Вопросы о целях',
   brand_fp: 'Бриф FP',
+  brand_brief: 'Бриф',
   personal_narrative: 'Личный нарратив',
   profils_questionnaire: 'PN \u00b7 \u043e \u0441\u0435\u0431\u0435',
   profils_societe: 'PN \u00b7 \u043e \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u0438',
@@ -6740,7 +6765,7 @@ async function openProfile(id) {
   if (!p || !free) return;
   if (Array.isArray(sc)) PROF.scenarios = sc;
   if (p.error) { $('prof-content').innerHTML = `<div class="empty-state"><div class="empty-state-text">${ipEsc(p.error)}</div></div>`; return; }
-  PROF.data = p; PROF.free = free.error ? { groups: [], fp_cases: [] } : free;
+  PROF.data = p; PROF.free = free.error ? { groups: [], fp_cases: [], briefs: [] } : free;
   renderProfile();
 }
 
@@ -6761,7 +6786,7 @@ function renderProfile() {
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn btn-navy btn-sm" onclick="profSave()">Сохранить</button>
       <button class="btn btn-ghost btn-sm" onclick="profArchive()">${p.status === 'archived' ? 'Вернуть из архива' : 'В архив'}</button>
-      ${!p.groups.length && !p.fp_cases.length ? '<button class="btn btn-ghost btn-sm" onclick="profDelete()">Удалить пустой профиль</button>' : ''}
+      ${!p.groups.length && !p.fp_cases.length && !(p.briefs || []).some(b => b.source === 'brief') ? '<button class="btn btn-ghost btn-sm" onclick="profDelete()">Удалить пустой профиль</button>' : ''}
     </div></div>`;
 
   const groupRows = p.groups.map(g => `<tr${g.parent_id ? ' class="prof-dept"' : ''}>
@@ -6781,7 +6806,21 @@ function renderProfile() {
     ${p.goals.length ? `<ul class="fp-list">${p.goals.map(g => `<li>${ipEsc(g.statement || 'без формулировки')}${g.deadline ? ' · до ' + fmtDate(g.deadline) : ''}${companies.length > 1 || p.groups.length > 1 ? ` <span class="fp-note">(${ipEsc(groupName(g.group_id))})</span>` : ''}</li>`).join('')}</ul>` : '<p class="prof-hint">Действующих целей в паспортах групп профиля нет.</p>'}
     </div>`;
 
-  const owner = `<div class="card prof-layer"><div class="card-title">Голос владельца: карточки FP</div>
+  const briefs = p.briefs || [];
+  const freeBriefs = free.briefs || [];
+  const brief = `<div class="card prof-layer"><div class="card-title">Бриф «Нарратив бренда»</div>
+    <p class="prof-hint">Голос того, кто решает: единая анкета-бриф или анкета FP (у неё те же вопросы и дополнение — блок E). Текущая версия — последняя; ею пользуются TELOS и итоговый отчёт. Код брифа выдаётся в «Кодах» с типом «Бриф «Нарратив бренда»»: участнику в группе компании — бриф сам ляжет в профиль.</p>
+    ${briefs.length ? `<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Источник</th><th>Бренд</th><th>Кто заполнял</th><th>В бренде работают</th><th></th></tr></thead><tbody>${briefs.map(b => `<tr>
+      <td style="white-space:nowrap">${fmtDate(b.created_at)}${b.current ? ' <span class="badge">текущая</span>' : ''}</td>
+      <td>${b.source === 'fp' ? 'анкета FP' : 'бриф'}</td><td><strong>${ipEsc(b.brand || '—')}</strong></td>
+      <td>${ipEsc(b.role || '—')}${b.position ? `<br><span class="fp-note">${ipEsc(b.position)}</span>` : ''}</td>
+      <td>${ipEsc(b.team || '—')}</td>
+      <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" onclick="profBriefOpen('${b.source}', ${b.id})">Ответы</button>${b.source === 'brief' ? ` <button class="btn btn-ghost btn-sm" onclick="profUnbind('briefs', ${b.id})">Отвязать</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="prof-hint">Брифа в профиле нет.</p>'}
+    ${freeBriefs.length ? `<div class="prof-bind"><select id="prof-free-brief"><option value="">Привязать бриф…</option>${freeBriefs.map(b => `<option value="${b.id}">${ipEsc(b.brand || 'без бренда')} · ${ipEsc(b.code || '')} · ${fmtDate(b.created_at)}</option>`).join('')}</select>
+      <button class="btn btn-ghost btn-sm" onclick="profBind('briefs', 'prof-free-brief')">Привязать</button></div>` : ''}
+    </div>`;
+
+  const owner = `<div class="card prof-layer"><div class="card-title">Программа FP: карточки</div>
     ${p.fp_cases.length ? `<div class="tbl-wrap"><table><thead><tr><th>Бренд</th><th>Код</th><th>Дата</th><th>Статус</th><th>TELOS</th><th></th></tr></thead><tbody>${p.fp_cases.map(c => `<tr>
       <td><strong>${ipEsc(c.case_brand || '—')}</strong></td><td>${ipEsc(c.code || '—')}</td><td>${fmtDate(c.created_at)}</td>
       <td>${FP_STATUS[c.status] || ''}</td><td>${c.has_telos ? 'загружен' : '—'}</td>
@@ -6813,7 +6852,7 @@ function renderProfile() {
     <div class="prof-note-form"><input type="date" id="prof-note-date"><input id="prof-note-text" maxlength="2000" placeholder="Что произошло: встреча, решение заказчика, договорённость…" onkeydown="if(event.key==='Enter')profNoteAdd()"><button class="btn btn-ghost btn-sm" onclick="profNoteAdd()">Добавить запись</button></div>
     <div id="prof-hist"><div class="spinner"></div></div></div>`;
 
-  $('prof-content').innerHTML = who + renderTracks(p) + external + internal + goals + owner + history + later;
+  $('prof-content').innerHTML = who + renderTracks(p) + brief + external + internal + goals + owner + history + later;
   if ($('trk-new-sc')) trkScenarioHint();
   $('prof-note-date').value = new Date().toLocaleDateString('sv-SE');
   $('prof-note-date').max = $('prof-note-date').value;
@@ -6888,14 +6927,27 @@ async function profFamaDel(mid) {
   profAfter(await api(`/profiles/${PROF.id}/fama/${mid}`, { method: 'DELETE' }));
 }
 
+// Версия брифа целиком: ответы по блокам анкеты (без имени и без блока E).
+async function profBriefOpen(source, id) {
+  $('modal-brief-content').innerHTML = '<div class="spinner"></div>';
+  openModal('modal-brief');
+  const d = await api(`/profiles/${PROF.id}/briefs/${source}/${id}`);
+  if (!d) return;
+  if (d.error) { $('modal-brief-content').innerHTML = `<p class="prof-hint">${ipEsc(d.error)}</p>`; return; }
+  $('modal-brief-title').textContent = (d.source === 'fp' ? 'Анкета FP' : 'Бриф «Нарратив бренда»') + ' · ' + fmtDate(d.created_at);
+  $('modal-brief-content').innerHTML = `<p class="prof-hint">${ipEsc(d.role || '')}${d.position ? ' · ' + ipEsc(d.position) : ''}${d.team ? ' · в бренде: ' + ipEsc(d.team.toLowerCase()) : ''}${d.current ? ' · текущая версия' : ''}</p>`
+    + d.sections.map(s => `<div style="margin:14px 0 6px;font-weight:600;color:var(--navy)">${ipEsc(s.title)}</div>
+      <table style="width:100%;font-size:13px;border-collapse:collapse">${s.items.map(i => `<tr><td style="width:42%;padding:5px 10px 5px 0;color:var(--ink-3);vertical-align:top">${ipEsc(i.label)}</td><td style="padding:5px 0;white-space:pre-wrap;vertical-align:top">${ipEsc(i.value)}</td></tr>`).join('')}</table>`).join('');
+}
+
 async function profBind(kind, selectId) {
   const v = $(selectId).value; if (!v) return;
   profAfter(await api(`/profiles/${PROF.id}/${kind}/${v}`, { method: 'PUT' }));
 }
 
 async function profUnbind(kind, id) {
-  const what = kind === 'groups' ? 'группу (с отделами)' : 'карточку FP';
-  if (!confirm(`Отвязать ${what} от профиля? Данные группы или карточки не удаляются.`)) return;
+  const what = kind === 'groups' ? 'группу (с отделами)' : kind === 'briefs' ? 'бриф' : 'карточку FP';
+  if (!confirm(`Отвязать ${what} от профиля? Сами данные не удаляются.`)) return;
   profAfter(await api(`/profiles/${PROF.id}/${kind}/${id}`, { method: 'DELETE' }));
 }
 
