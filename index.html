@@ -171,6 +171,9 @@ select{color:var(--ink)}
 .tlf .edited,.tlf textarea.edited,.tlf input.edited,.tlf select.edited{border-color:#c8432a;background:#fff8f5}
 .tlf-step{font-size:14px;font-weight:700;margin:14px 0 4px}
 .tls-warn{font-size:12px;color:#8a5a00;margin:4px 0 8px;padding-left:16px}
+.tls-job,.tls-ask{border:1px solid var(--border);border-left:3px solid #39528B;border-radius:var(--radius);padding:8px 10px;font-size:13px;margin:6px 0}
+.tls-ask{border-left-color:#C8432A;margin-top:8px}
+.tls-armed{background:#C8432A !important;color:#fff !important;border-color:#C8432A !important}
 .tls-cmd{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:var(--bg);padding:6px 8px;border-radius:var(--radius);user-select:all;word-break:break-all}
 .prof-hist-day{font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}
 .prof-hist-day:first-child{margin-top:0}
@@ -6571,26 +6574,27 @@ function renderTelos(p, t) {
     <div class="field"><label>Желаемый нарратив (если уже есть, например из FP)</label><textarea id="tls-desired-${t.id}" maxlength="3000">${ipEsc(b.desired_narrative || '')}</textarea></div>
     <div class="field"><label>Идеи заказчика: «Название — текст», по одной на строку</label><textarea id="tls-ideas-${t.id}" maxlength="30000">${ipEsc(ideas)}</textarea></div>
     <button class="btn btn-ghost btn-sm" onclick="tlsBrief(${t.id})">Сохранить бриф</button></details>`;
-  const miss = t.next && t.next.kind === 'telos' ? t.next.missing : [];
   const run = t.telos;
   const cmd = `.venv/bin/python agent.py --client ${p.number} --track ${t.id}${run ? ' --run runs/' + run.run : ''}`;
-  const allOk = run && [1, 2, 3, 4].every(n => run.stages.some(x => x.stage === n && x.status === 'approved'));
   const s4 = run && run.stages.find(x => x.stage === 4);
   const fin = s4 && s4.final;
-  const launch = `<p class="prof-hint" style="margin:10px 0 4px">${allOk ? (fin && !fin.stale ? 'Пересобрать окончательный документ' : 'Все этапы утверждены: соберите окончательный документ из утверждённых данных (модель не вызывается, бесплатно)')
-      : (run ? 'Следующий этап этого прогона' : 'Запуск') + ' — в папке telos сборщика на Mac. Перед каждым этапом программа называет цену и ждёт согласия.'}</p>
-    <div class="tls-cmd">${ipEsc(cmd)}</div>${miss.length ? `<p class="prof-hint" style="margin-top:6px;color:#a33">До TELOS не хватает: ${miss.map(ipEsc).join('; ')}.</p>` : ''}`;
+  // Запуск — на сервере, по кнопке (шаг 7, 16.12.2026); ход этапа читается с сервера.
+  const launch = `<div id="tls-run-${t.id}" class="tls-run"><p class="prof-hint">Загрузка запуска TELOS…</p></div>
+    <details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Запасной путь: программа TELOS на Mac</summary>
+      <p class="prof-hint" style="margin:6px 0 4px">Программа на Mac заморожена: ею пользуются, только если сервер недоступен. Прогоны с Mac и с сервера не продолжают друг друга.</p>
+      <div class="tls-cmd">${ipEsc(cmd)}</div></details>`;
+  setTimeout(() => tlsRunLoad(t.id), 0);
   let stages = '';
   if (run) {
     const total = run.stages.reduce((a, x) => a + (x.cost_usd || 0), 0);
     stages = `<div style="margin-top:12px;font-size:13px"><b>Прогон ${ipEsc(run.run)}</b> · расход ≈ $${total.toFixed(2)}
-        <button class="btn btn-ghost btn-sm" onclick="tlsDelRun(${t.id}, '${ipEsc(run.run)}')">Удалить прогон</button>
+        <button class="btn btn-ghost btn-sm" onclick="tlsDelRun(${t.id}, '${ipEsc(run.run)}', this)">Удалить прогон</button>
         ${run.other_runs.length ? `<span class="trk-opt"> · прежних прогонов: ${run.other_runs.length}</span>` : ''}</div>
       ${fin ? `<div style="margin:8px 0;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>Окончательный документ TELOS</b> · собран ${fmtDate(fin.built_at)}
-        ${fin.stale ? '<span class="badge" style="background:#fde8e1;color:#a33">устарел: этап 4 правили после сборки — соберите заново командой выше</span>' : '<span class="badge">по утверждённым данным</span>'}
+        ${fin.stale ? '<span class="badge" style="background:#fde8e1;color:#a33">устарел: этап 4 правили после сборки — соберите заново кнопкой выше</span>' : '<span class="badge">по утверждённым данным</span>'}
         <button class="btn btn-navy btn-sm" onclick="tlsFinal(${t.id}, ${s4.id}, 'docx')">⬇ Word</button>
         <button class="btn btn-ghost btn-sm" onclick="tlsFinal(${t.id}, ${s4.id}, 'md')">⬇ Markdown</button></div>`
-        : allOk ? '<p class="prof-hint" style="margin:6px 0">Окончательный документ ещё не собран.</p>' : ''}
+        : ''}
       ${run.stages.map(x => `<details class="tls-stage"${x.status === 'draft' ? ' open' : ''}><summary style="cursor:pointer">
           <b>Этап ${x.stage}. ${ipEsc(x.label)}</b> · <span class="badge">${TLS_STATUS[x.status]}</span>
           <span class="trk-opt"> сдан ${fmtDate(x.submitted_at)}${x.cost_usd != null ? ' · ≈ $' + x.cost_usd.toFixed(2) : ''}${x.approved_at ? ' · утверждён ' + fmtDate(x.approved_at) : ''}</span></summary>
@@ -6600,9 +6604,9 @@ function renderTelos(p, t) {
         <div id="tls-form-${x.id}">${tlsForm(x)}</div>
         <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px">Текст черновика TELOS целиком (для чтения)</summary><textarea class="tls-md" readonly>${ipEsc(x.draft_md)}</textarea></details>
         <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-          ${x.status === 'draft' ? `<button class="btn btn-navy btn-sm" onclick="tlsApprove(${t.id}, ${x.id})">Утвердить этап</button>
+          ${x.status === 'draft' ? `<button class="btn btn-navy btn-sm" onclick="tlsApprove(${t.id}, ${x.id}, this)">Утвердить этап</button>
             <button class="btn btn-ghost btn-sm" onclick="tlsSave(${t.id}, ${x.id})">Сохранить правку</button>
-            <button class="btn btn-ghost btn-sm" onclick="tlsRestore(${t.id}, ${x.id})">Вернуть всё как у TELOS</button>` : ''}
+            <button class="btn btn-ghost btn-sm" onclick="tlsRestore(${t.id}, ${x.id}, this)">Вернуть всё как у TELOS</button>` : ''}
           ${x.status === 'approved' && !run.stages.some(y => y.stage > x.stage && y.status !== 'superseded') ? `<button class="btn btn-ghost btn-sm" onclick="tlsReopen(${t.id}, ${x.id})">Вернуть на правку</button>` : ''}
         </div></details>`).join('')}`;
   }
@@ -6692,8 +6696,8 @@ function tlsCollect(tid, sid) {
 async function tlsSave(tid, sid) {
   trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body: { action: 'save', ...tlsCollect(tid, sid) } }), 'Правка сохранена');
 }
-async function tlsRestore(tid, sid) {
-  if (!confirm('Убрать всю вашу правку этого этапа и вернуть поля, как их сдал TELOS?')) return;
+async function tlsRestore(tid, sid, btn) {
+  if (!tlsArm(btn, 'Точно убрать всю правку этапа?')) return;
   trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body: { action: 'save', edit_data: tlsStage(tid, sid).outputs, dropped_ids: [] } }), 'Поля возвращены как у TELOS');
 }
 function tlsBrief(tid) {
@@ -6702,10 +6706,10 @@ function tlsBrief(tid) {
   trkPatch(tid, { brief: { product_today: v('product_today'), markets: v('markets'), audiences: v('audiences'), forbidden_topics: v('forbidden_topics'),
     budget: v('budget'), timeline: v('timeline'), desired_narrative: v('desired'), client_ideas: ideas } }, 'Бриф сохранён');
 }
-async function tlsApprove(tid, sid) {
+async function tlsApprove(tid, sid, btn) {
   const body = tlsCollect(tid, sid);
   const same = JSON.stringify(body.edit_data) === JSON.stringify(tlsStage(tid, sid).outputs) && !body.dropped_ids.length;
-  if (!confirm(same ? 'Утвердить этап без правок?' : 'Утвердить этап с вашей правкой? Следующий этап TELOS пойдёт от этих данных.')) return;
+  if (!tlsArm(btn, same ? 'Нажмите ещё раз: утвердить без правок' : 'Нажмите ещё раз: утвердить с вашей правкой')) return;
   trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body }), 'Этап утверждён');
 }
 async function tlsFinal(tid, sid, format) {
@@ -6719,9 +6723,99 @@ async function tlsFinal(tid, sid, format) {
   } catch (e) { toast('Ошибка соединения', true); }
 }
 async function tlsReopen(tid, sid) { trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos/${sid}`, { method: 'PATCH', body: { action: 'reopen' } }), 'Этап снова на правке'); }
-async function tlsDelRun(tid, run) {
-  if (!confirm(`Убрать из трека прогон ${run} со всеми этапами и правками? Файлы прогона на Mac останутся.`)) return;
+async function tlsDelRun(tid, run, btn) {
+  if (!tlsArm(btn, 'Точно удалить прогон со всеми этапами и правками?')) return;
   trkAfter(await api(`/profiles/${PROF.id}/tracks/${tid}/telos-runs/${encodeURIComponent(run)}`, { method: 'DELETE' }), 'Прогон убран из трека');
+}
+
+// Подтверждение вторым нажатием на той же кнопке — без системного окна confirm():
+// встроенный браузер приложения Claude закрывает его отменой (16.12.2026).
+function tlsArm(btn, label) {
+  if (!btn) return true;
+  if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; btn.classList.remove('tls-armed'); return true; }
+  btn.dataset.label = btn.textContent; btn.dataset.armed = '1'; btn.textContent = label; btn.classList.add('tls-armed');
+  setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; btn.classList.remove('tls-armed'); } }, 8000);
+  return false;
+}
+
+// ── Запуск TELOS на сервере ──
+const TLS_STAGE = { 1: 'Инвентаризация', 2: 'Интерпретация', 3: 'Трансформация', 4: 'Интеграция' };
+const TLS_RUN = {};   // трек → последний ответ сервера о запуске
+const TLS_POLL_MS = 5000;
+const TLS_TIMER = {};  // трек → таймер опроса: перерисовка профиля не плодит второй опрос
+const tlsPoll = tid => { clearTimeout(TLS_TIMER[tid]); TLS_TIMER[tid] = setTimeout(() => tlsRunLoad(tid), TLS_POLL_MS); };
+
+async function tlsRunLoad(tid) {
+  clearTimeout(TLS_TIMER[tid]);
+  const el = $('tls-run-' + tid);
+  if (!el) return;
+  const pid = PROF.id;
+  const s = await api(`/profiles/${pid}/tracks/${tid}/telos-run`);
+  if (!s || PROF.id !== pid || !$('tls-run-' + tid)) return;
+  if (s.error) { $('tls-run-' + tid).innerHTML = `<p class="prof-hint" style="color:#a33">${ipEsc(s.error)}</p>`; return; }
+  const was = TLS_RUN[tid];
+  TLS_RUN[tid] = s;
+  // этап закончился, пока страница была открыта: обновить профиль — в треке появился сданный этап
+  if (was && was.job && was.job.status === 'running' && s.job && s.job.id === was.job.id && s.job.status !== 'running') {
+    const d = await api(`/profiles/${pid}`);
+    toast(s.job.status === 'done' ? (s.job.kind === 'final' ? 'Окончательный документ TELOS собран' : `Этап ${s.job.stage} TELOS сдан на правку`) : 'TELOS: запуск не удался', s.job.status !== 'done');
+    trkAfter(d);
+    return;
+  }
+  $('tls-run-' + tid).innerHTML = tlsRunHtml(tid, s);
+  if (s.job && s.job.status === 'running') tlsPoll(tid);
+}
+
+function tlsRunHtml(tid, s) {
+  const n = s.next || {}, j = s.job;
+  const money = v => v != null ? ' · ≈ $' + Number(v).toFixed(2) : '';
+  let h = '';
+  if (j && j.status === 'running') {
+    h += `<div class="tls-job"><b>${j.kind === 'final' ? 'Собирается окончательный документ' : `Идёт этап ${j.stage} «${TLS_STAGE[j.stage]}»`}</b>${j.step && j.step !== TLS_STAGE[j.stage] ? ': ' + ipEsc(j.step) : ''}
+      <div class="trk-opt">шагов сделано: ${(j.steps_done || []).length}${money(j.cost_usd)} · начат ${fmtDate(j.started_at)} · этап идёт на сервере: страницу можно закрыть, ход обновляется сам.</div></div>`;
+    return h;
+  }
+  if (j && j.status === 'failed') {
+    h += `<div class="tls-warn"><b>${j.kind === 'final' ? 'Сборка документа' : `Этап ${j.stage} «${TLS_STAGE[j.stage]}»`} не удался:</b> ${ipEsc(j.error || '')}
+      ${(j.steps_done || []).length ? `<br>Сделанные шаги сохранены (${ipEsc(j.steps_done.join('; '))}${j.cost_usd != null ? ', ≈ $' + Number(j.cost_usd).toFixed(2) : ''}): повтор начнётся с упавшего.` : ''}</div>`;
+  }
+  if (!s.key_set && !['blocked', 'closed', 'done', 'final'].includes(n.action)) h += `<p class="prof-hint" style="color:#a33">На этом сервере не задан ключ Anthropic: этапы не запустятся.</p>`;
+  const runBtn = (action, stage, text, cls = 'btn-navy') => `<button class="btn ${cls} btn-sm" onclick="tlsAsk(${tid}, '${action}', ${stage})">${text}</button>`;
+  if (n.action === 'blocked' || n.action === 'closed') h += `<p class="prof-hint" style="color:#a33">${ipEsc(n.reason)}.</p>`;
+  else if (n.action === 'new') h += (n.note ? `<p class="prof-hint">${ipEsc(n.note)}.</p>` : '') + runBtn('new', 1, `Запустить этап 1 «${TLS_STAGE[1]}» · ≈ $${n.estimate}`);
+  else if (n.action === 'stage') h += runBtn('stage', n.stage, `Запустить этап ${n.stage} «${TLS_STAGE[n.stage]}» · ≈ $${n.estimate}`);
+  else if (n.action === 'approve') {
+    h += `<p class="prof-hint" style="margin:4px 0">Этап ${n.stage} «${TLS_STAGE[n.stage]}» на правке: утвердите его ниже — тогда здесь появится запуск следующего.</p>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px">Переделать этап ${n.stage} с шага
+        <select id="tls-from-${tid}">${(n.redo_steps || []).map(x => `<option value="${x.key}">${ipEsc(x.title)}</option>`).join('')}</select>
+        <button class="btn btn-ghost btn-sm" onclick="tlsAsk(${tid}, 'redo', ${n.stage})">Переделать · ≈ $${n.estimate}</button></div>`;
+  } else if (n.action === 'final') h += `<button class="btn btn-navy btn-sm" onclick="tlsGo(${tid}, { action: 'final' })">Собрать окончательный документ</button>
+      <span class="trk-opt"> из утверждённых данных всех 4 этапов; модель не вызывается, бесплатно</span>`;
+  else if (n.action === 'done') h += `<p class="prof-hint" style="margin:4px 0">Все 4 этапа утверждены, окончательный документ собран — он ниже.</p>`;
+  if (['approve', 'stage', 'final', 'done'].includes(n.action)) h += `<div style="margin-top:6px">${runBtn('new', 1, 'Новый прогон с этапа 1', 'btn-ghost')}</div>`;
+  return h + `<div id="tls-ask-${tid}"></div>`;
+}
+
+// Цена — до запуска; запуск — отдельной кнопкой «Запустить за ≈ $…».
+function tlsAsk(tid, action, stage) {
+  const s = TLS_RUN[tid] || {};
+  const est = (s.next && s.next.stage === stage && s.next.estimate) || { 1: '2–3', 2: '1,5–2', 3: '3–4', 4: '1–1,5' }[stage];
+  const from = action === 'redo' ? $('tls-from-' + tid).value : null;
+  const what = action === 'redo' ? `Переделать этап ${stage} «${TLS_STAGE[stage]}» с выбранного шага` : action === 'new' ? `Новый прогон: этап 1 «${TLS_STAGE[1]}»` : `Этап ${stage} «${TLS_STAGE[stage]}»`;
+  $('tls-ask-' + tid).innerHTML = `<div class="tls-ask">${what}: оценка ≈ $${est} (Claude Opus 5.5; весь проход 4 этапов ≈ $${s.estimate_total || '8–10'}).
+    Расход идёт по ключу Anthropic сервера${PROF.data && PROF.data.contour === 'RU' ? ', данные уходят через ретранслятор' : ''}. После этапа TELOS остановится на вашу правку.
+    <div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-navy btn-sm" onclick='tlsGo(${tid}, ${JSON.stringify({ action, confirm: true, ...(from ? { from } : {}) })})'>Запустить за ≈ $${est}</button>
+    <button class="btn btn-ghost btn-sm" onclick="$('tls-ask-${tid}').innerHTML=''">Отмена</button></div></div>`;
+}
+
+async function tlsGo(tid, body) {
+  const s = await api(`/profiles/${PROF.id}/tracks/${tid}/telos-run`, { method: 'POST', body });
+  if (!s) return;
+  if (s.error) { toast(s.error, true); return; }
+  TLS_RUN[tid] = s;
+  toast(body.action === 'final' ? 'Сборка окончательного документа началась' : 'TELOS запущен на сервере');
+  $('tls-run-' + tid).innerHTML = tlsRunHtml(tid, s);
+  if (s.job && s.job.status === 'running') tlsPoll(tid);
 }
 
 function trkFpCell(t, cards) {
