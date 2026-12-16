@@ -6782,7 +6782,8 @@ function tlsRunHtml(tid, s) {
   if (!s.key_set && !['blocked', 'closed', 'done', 'final'].includes(n.action)) h += `<p class="prof-hint" style="color:#a33">На этом сервере не задан ключ Anthropic: этапы не запустятся.</p>`;
   const runBtn = (action, stage, text, cls = 'btn-navy') => `<button class="btn ${cls} btn-sm" onclick="tlsAsk(${tid}, '${action}', ${stage})">${text}</button>`;
   if (n.action === 'blocked' || n.action === 'closed') h += `<p class="prof-hint" style="color:#a33">${ipEsc(n.reason)}.</p>`;
-  else if (n.action === 'new') h += (n.note ? `<p class="prof-hint">${ipEsc(n.note)}.</p>` : '') + runBtn('new', 1, `Запустить этап 1 «${TLS_STAGE[1]}» · ≈ $${n.estimate}`);
+  if (n.note) h += `<p class="prof-hint" style="margin:4px 0">${ipEsc(n.note)}.</p>`;
+  if (n.action === 'new') h += runBtn('new', 1, `Запустить этап 1 «${TLS_STAGE[1]}» · ≈ $${n.estimate}`);
   else if (n.action === 'stage') h += runBtn('stage', n.stage, `Запустить этап ${n.stage} «${TLS_STAGE[n.stage]}» · ≈ $${n.estimate}`);
   else if (n.action === 'approve') {
     h += `<p class="prof-hint" style="margin:4px 0">Этап ${n.stage} «${TLS_STAGE[n.stage]}» на правке: утвердите его ниже — тогда здесь появится запуск следующего.</p>
