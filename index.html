@@ -6813,7 +6813,7 @@ function renderProfile() {
     ${briefs.length ? `<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Источник</th><th>Бренд</th><th>Кто заполнял</th><th>В бренде работают</th><th></th></tr></thead><tbody>${briefs.map(b => `<tr>
       <td style="white-space:nowrap">${fmtDate(b.created_at)}${b.current ? ' <span class="badge">текущая</span>' : ''}</td>
       <td>${b.source === 'fp' ? 'анкета FP' : 'бриф'}</td><td><strong>${ipEsc(b.brand || '—')}</strong></td>
-      <td>${ipEsc(b.role || '—')}${b.position ? `<br><span class="fp-note">${ipEsc(b.position)}</span>` : ''}</td>
+      <td>${ipEsc(b.role || '—')}</td>
       <td>${ipEsc(b.team || '—')}</td>
       <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" onclick="profBriefOpen('${b.source}', ${b.id})">Ответы</button>${b.source === 'brief' ? ` <button class="btn btn-ghost btn-sm" onclick="profUnbind('briefs', ${b.id})">Отвязать</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="prof-hint">Брифа в профиле нет.</p>'}
     ${freeBriefs.length ? `<div class="prof-bind"><select id="prof-free-brief"><option value="">Привязать бриф…</option>${freeBriefs.map(b => `<option value="${b.id}">${ipEsc(b.brand || 'без бренда')} · ${ipEsc(b.code || '')} · ${fmtDate(b.created_at)}</option>`).join('')}</select>
@@ -6935,7 +6935,7 @@ async function profBriefOpen(source, id) {
   if (!d) return;
   if (d.error) { $('modal-brief-content').innerHTML = `<p class="prof-hint">${ipEsc(d.error)}</p>`; return; }
   $('modal-brief-title').textContent = (d.source === 'fp' ? 'Анкета FP' : 'Бриф «Нарратив бренда»') + ' · ' + fmtDate(d.created_at);
-  $('modal-brief-content').innerHTML = `<p class="prof-hint">${ipEsc(d.role || '')}${d.position ? ' · ' + ipEsc(d.position) : ''}${d.team ? ' · в бренде: ' + ipEsc(d.team.toLowerCase()) : ''}${d.current ? ' · текущая версия' : ''}</p>`
+  $('modal-brief-content').innerHTML = `<p class="prof-hint">${ipEsc(d.role || '')}${d.team ? ' · в бренде: ' + ipEsc(d.team.toLowerCase()) : ''}${d.current ? ' · текущая версия' : ''}</p>`
     + d.sections.map(s => `<div style="margin:14px 0 6px;font-weight:600;color:var(--navy)">${ipEsc(s.title)}</div>
       <table style="width:100%;font-size:13px;border-collapse:collapse">${s.items.map(i => `<tr><td style="width:42%;padding:5px 10px 5px 0;color:var(--ink-3);vertical-align:top">${ipEsc(i.label)}</td><td style="padding:5px 0;white-space:pre-wrap;vertical-align:top">${ipEsc(i.value)}</td></tr>`).join('')}</table>`).join('');
 }
