@@ -518,6 +518,7 @@ td>.btn+.btn{margin-left:4px}
       <div class="sb-link active" onclick="nav('home')" data-page="home"><span class="sb-ico">🏠</span> Главная</div>
       <div class="sb-section">Клиенты</div>
       <div class="sb-link" onclick="nav('profiles')" data-page="profiles"><span class="sb-ico">🗂️</span> Профили клиентов</div>
+      <div class="sb-link" onclick="nav('fama')" data-page="fama"><span class="sb-ico">🌐</span> FAMA <span class="badge badge-gold" id="mq-count" style="display:none;margin-left:auto"></span></div>
       <div class="sb-section">Участники</div>
       <div class="sb-link" onclick="nav('groups')" data-page="groups"><span class="sb-ico">📁</span> Группы</div>
       <div class="sb-link" onclick="nav('participants')" data-page="participants"><span class="sb-ico">👥</span> Участники</div>
@@ -576,6 +577,25 @@ td>.btn+.btn{margin-left:4px}
         </div>
         <div id="prof-content"><div class="spinner"></div></div>
         <div id="prof-final"></div>
+      </div>
+
+      <!-- FAMA: очередь улучшений метода и замеры -->
+      <div id="page-fama" class="page">
+        <div class="page-header">
+          <div><div class="page-title">FAMA</div><div class="page-sub">Очередь улучшений метода и замеры по всем клиентам</div></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="mq-program" class="input" style="width:auto" onchange="renderMethodQueue()">
+              <option value="">Все программы</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="loadFama()">↻ Обновить</button>
+          </div>
+        </div>
+        <p class="prof-hint" style="margin:-6px 0 14px">Предложения приходят из Дайджеста НИ, из ваших правок и контрольных замеров. Вы решаете дважды: берём ли идею и принимаем ли готовое внедрение после пробы. Очередь общая для контуров RU и EN: решение можно принять в любом дашборде, Mac сводит их при обмене раз в час.</p>
+        <div id="mq-box"><div class="spinner"></div></div>
+        <div class="card">
+          <div class="card-title">Замеры FAMA на этом контуре</div>
+          <div id="fama-measures"><div class="spinner"></div></div>
+        </div>
       </div>
 
       <!-- ГРУППЫ -->
@@ -1614,6 +1634,8 @@ function showApp() {
   $('login-screen').classList.add('hide');
   $('app').classList.add('show');
   loadHome(); loadGroupsFilter();
+  api('/method-queue').then(q => { if (q && !q.error) { MQ.data = q; mqCountBadge(); } }).catch(() => {});
+  if (location.hash === '#fama') nav('fama'); // ссылка из Дайджеста НИ
 }
 
 function logout() {
@@ -1648,6 +1670,7 @@ function nav(page) {
   if (page === 'home') loadHome();
   if (page === 'groups') loadGroups();
   if (page === 'profiles') loadProfiles();
+  if (page === 'fama') loadFama();
   if (page === 'settings') loadMacAccess();
   if (page === 'participants') { loadGroupsFilter(); loadParticipants(1); }
   if (page === 'ni-analytics') { loadNIGroupFilter(); loadNIAnalytics(); }
@@ -7071,6 +7094,130 @@ async function profDelete() {
 }
 
 // Доступ программ Mac: настроен ли ключ на этом контуре и последние обращения.
+// ── FAMA: очередь улучшений метода ─────────────────────────────
+// Два решения пользователя: «берём идею» (new → approved) и «принимаем
+// внедрение» (review → accepted). Между ними Mac разрабатывает и пробует;
+// «внедрено» ставит Mac вместе с версией метода.
+const MQ = { data: null, open: {} };
+const MQ_BADGE = { new: 'badge-gold', approved: 'badge-sent', in_work: 'badge-opened', review: 'badge-gold',
+  accepted: 'badge-sent', done: 'badge-completed', rejected: 'badge-gray', deferred: 'badge-gray' };
+const MQ_GROUPS = [
+  { title: 'Ждут вашего решения', st: ['new', 'review'] },
+  { title: 'В работе', st: ['approved', 'in_work', 'accepted'] },
+  { title: 'Отложенные', st: ['deferred'] },
+  { title: 'Внедрено', st: ['done'] },
+  { title: 'Отклонено', st: ['rejected'], closed: true },
+];
+const MQ_ACTIONS = {
+  new: [['approved', 'Одобрить', 'btn-navy'], ['deferred', 'Отложить', 'btn-ghost'], ['rejected', 'Отклонить', 'btn-ghost-red']],
+  deferred: [['approved', 'Одобрить', 'btn-navy'], ['rejected', 'Отклонить', 'btn-ghost-red']],
+  approved: [['deferred', 'Отложить', 'btn-ghost']],
+  review: [['accepted', 'Принять внедрение', 'btn-navy'], ['in_work', 'Вернуть на доработку', 'btn-ghost'], ['rejected', 'Отклонить', 'btn-ghost-red']],
+};
+const mqWhen = d => new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+async function loadFama() {
+  $('mq-box').innerHTML = '<div class="spinner"></div>';
+  const [q, m] = await Promise.all([api('/method-queue'), api('/method-queue/fama-measures')]);
+  if (q === null || m === null) return;
+  if (!q || q.error) { $('mq-box').innerHTML = `<div class="card"><p class="prof-hint" style="margin:0">${ipEsc((q && q.error) || 'Очередь не загрузилась')}</p></div>`; }
+  else {
+    MQ.data = q;
+    const sel = $('mq-program'), cur = sel.value;
+    const progs = [...new Set(q.proposals.map(p => p.program))].sort();
+    sel.innerHTML = '<option value="">Все программы</option>' + progs.map(p => `<option${p === cur ? ' selected' : ''}>${ipEsc(p)}</option>`).join('');
+    renderMethodQueue();
+  }
+  renderFamaMeasures(m);
+}
+
+function mqCountBadge() {
+  const n = MQ.data ? MQ.data.proposals.filter(p => p.status === 'new' || p.status === 'review').length : 0;
+  const b = $('mq-count'); if (!b) return;
+  b.textContent = n; b.style.display = n ? '' : 'none';
+}
+
+function mqCard(p) {
+  const open = !!MQ.open[p.code];
+  const acts = (MQ_ACTIONS[p.status] || []).map(([st, label, cls]) =>
+    `<button class="btn ${cls} btn-sm" onclick="mqDecide('${ipEsc(p.code)}','${st}')">${label}</button>`).join(' ');
+  const review = p.status === 'review' ? [...p.history].reverse().find(e => e.status === 'review') : null;
+  const done = p.status === 'done' ? [...p.history].reverse().find(e => e.status === 'done') : null;
+  const hist = p.history.map(e => `<div style="font-size:12px;color:var(--ink-2);padding:2px 0">
+      <span style="color:var(--ink-faint)">${mqWhen(e.at)} · ${ipEsc(e.contour)} · ${e.actor === 'admin' ? 'вы' : e.actor === 'digest' ? 'Дайджест' : 'Mac'}</span>
+      — ${e.status ? ipEsc(MQ.data.statuses[e.status] || e.status) : 'заметка'}${e.note ? ': ' + ipEsc(e.note) : ''}${e.link ? ` · <a href="${ipEsc(e.link)}" target="_blank" rel="noopener">план</a>` : ''}${e.method_version ? ' · метод ' + ipEsc(e.method_version) : ''}</div>`).join('');
+  return `<div style="border-top:1px solid var(--border);padding:12px 0">
+    <div>
+      <div style="cursor:pointer" onclick="MQ.open['${ipEsc(p.code)}']=!MQ.open['${ipEsc(p.code)}'];renderMethodQueue()">
+        <div style="font-size:11.5px;color:var(--ink-faint);margin-bottom:2px">${ipEsc(p.code)} · ${ipEsc(p.program)} · ${ipEsc(p.origin_label)}${p.volume ? ' · объём ' + ipEsc(p.volume) : ''}</div>
+        <div style="font-weight:600">${ipEsc(p.title)} <span class="badge ${MQ_BADGE[p.status] || 'badge-gray'}">${ipEsc(p.status_label)}</span></div>
+        ${review ? `<div style="font-size:12.5px;margin-top:4px">План и проба: ${review.link ? `<a href="${ipEsc(review.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">открыть</a>` : '—'}${review.note ? ' · ' + ipEsc(review.note) : ''}</div>` : ''}
+        ${done ? `<div style="font-size:12.5px;margin-top:4px">Вошло в метод ${ipEsc(done.method_version || '')}</div>` : ''}
+      </div>
+      ${acts ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${acts}</div>` : ''}
+    </div>
+    ${open ? `<div style="margin-top:8px;font-size:13px;line-height:1.5">
+      <div><strong>Что изменить.</strong> ${ipEsc(p.change)}</div>
+      ${p.why ? `<div style="margin-top:4px"><strong>Зачем.</strong> ${ipEsc(p.why)}</div>` : ''}
+      ${p.source_url ? `<div style="margin-top:4px"><strong>Источник.</strong> <a href="${ipEsc(p.source_url)}" target="_blank" rel="noopener">${ipEsc(p.source_title || p.source_url)}</a></div>` : ''}
+      <div style="margin-top:8px">${hist}</div>
+      <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="mqDecide('${ipEsc(p.code)}',null)">+ Заметка</button></div>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderMethodQueue() {
+  if (!MQ.data) return;
+  mqCountBadge();
+  const prog = $('mq-program').value;
+  const list = MQ.data.proposals.filter(p => !prog || p.program === prog);
+  if (!list.length) {
+    $('mq-box').innerHTML = '<div class="card"><div class="empty-state"><div class="empty-state-icon">📬</div><div class="empty-state-text">Предложений пока нет. Они появятся после выпуска Дайджеста НИ.</div></div></div>';
+    return;
+  }
+  $('mq-box').innerHTML = MQ_GROUPS.map(g => {
+    const items = list.filter(p => g.st.includes(p.status));
+    if (!items.length) return '';
+    const body = items.map(mqCard).join('');
+    return g.closed
+      ? `<details class="card"><summary class="card-title" style="cursor:pointer">${g.title} · ${items.length}</summary>${body}</details>`
+      : `<div class="card"><div class="card-title">${g.title} · ${items.length}</div>${body}</div>`;
+  }).join('');
+}
+
+async function mqDecide(code, status) {
+  const p = MQ.data.proposals.find(x => x.code === code); if (!p) return;
+  let note = null;
+  if (status === null) {
+    note = prompt('Заметка к ' + code); if (!note) return;
+  } else if (status === 'rejected' || status === 'in_work' || status === 'deferred') {
+    const ask = status === 'in_work' ? 'Что доработать?' : status === 'rejected' ? 'Почему отклоняем?' : 'Почему откладываем? (можно пусто)';
+    note = prompt(ask + ' — ' + p.title, '');
+    if (note === null) return;
+    if (!note.trim() && status === 'rejected' && p.status === 'review') { toast('Напишите, почему внедрение отклонено', true); return; }
+  } else if (status === 'accepted') {
+    if (!confirm('Принять внедрение «' + p.title + '»? Mac внесёт изменение в метод и поднимет его версию.')) return;
+  }
+  const r = await api('/method-queue/' + encodeURIComponent(code) + '/events', { method: 'POST', body: { status, note: note && note.trim() || null } });
+  if (!r) return;
+  if (r.error) { toast(r.error, true); return; }
+  toast(code + ': ' + r.status_label);
+  loadFama();
+}
+
+function renderFamaMeasures(rows) {
+  const box = $('fama-measures');
+  if (!Array.isArray(rows) || !rows.length) { box.innerHTML = '<p class="prof-hint" style="margin:0">Замеров на этом контуре пока нет.</p>'; return; }
+  box.innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Клиент</th><th>Профиль</th><th>Версия</th><th>Дата</th><th>FAMA</th><th>Фрагментов</th><th>Метод</th></tr></thead><tbody>
+    ${rows.map(r => `<tr style="cursor:pointer" onclick="openProfile(${Number(r.profile_id)})">
+      <td><strong>${ipEsc(r.name)}</strong></td><td>${ipEsc(r.number)}</td>
+      <td>${ipEsc(r.version || '')}${r.stage === 'final' ? '' : ' <span class="badge badge-gray">черновик</span>'}</td>
+      <td style="white-space:nowrap">${fmtDate(r.measured_on)}</td>
+      <td><strong>${r.fama_index == null ? '—' : ipEsc(r.fama_index) + '%'}</strong></td>
+      <td>${fmt(r.n_total)}</td><td>${ipEsc(r.method || 'до 1.0')}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
 async function loadMacAccess() {
   const box = $('mac-access'); if (!box) return;
   box.innerHTML = '<div class="spinner"></div>';
