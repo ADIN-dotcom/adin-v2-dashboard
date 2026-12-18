@@ -144,6 +144,13 @@ select{color:var(--ink)}
 .prof-dept td:first-child{padding-left:28px;color:var(--ink-2)}
 .prof-tests{display:flex;flex-wrap:wrap;gap:4px}
 .prof-bind{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.fama-order{border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;background:var(--bg)}
+.fama-stages{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:var(--ink-3)}
+.fama-stage-next{opacity:.55}
+.fama-order-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;margin-bottom:10px}
+.fama-order-grid label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink-3)}
+.fama-order-grid label.wide{grid-column:1/-1}
+.fama-order-grid input,.fama-order-grid select{padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);font-size:13px;color:var(--ink)}
 .trk{border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
 .trk.closed{opacity:.75}
 .trk-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
@@ -6952,10 +6959,12 @@ function renderProfile() {
   const fama = p.fama || [];
   const fact = (m, k) => (m.key_facts.find(f => f.key === k) || {}).value || '—';
   const external = `<div class="card prof-layer"><div class="card-title">Внешний слой: замеры FAMA</div>
-    <p class="prof-hint">Замер сдаёт сборщик FAMA на Mac командой send_fama.py: числа посчитаны тем же расчётом, что и отчёт, корпус фрагментов и PDF хранятся в профиле. Имён комментаторов в корпусе нет.</p>
-    ${fama.length ? `<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Отчёт</th><th>Индекс FAMA</th><th>Голос компании</th><th>Контрнарративы</th><th>Фрагментов</th><th></th></tr></thead><tbody>${fama.map(m => `<tr>
+    <p class="prof-hint">Замер заказывается здесь, а собирается на Mac: сбор идёт через ваши входы в браузерах. Этапы заказа ведёт сборщик, сданный замер ложится в таблицу ниже вместе с корпусом и PDF. Имён комментаторов в корпусе нет.${p.fama_method ? ` Текущая версия метода FAMA — ${ipEsc(p.fama_method)}.` : ''}</p>
+    ${famaOrdersBlock(p)}
+    ${fama.length ? `<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Отчёт</th><th>Метод</th><th>Индекс FAMA</th><th>Голос компании</th><th>Контрнарративы</th><th>Фрагментов</th><th></th></tr></thead><tbody>${fama.map(m => `<tr>
       <td style="white-space:nowrap">${fmtDate(m.measured_on)}</td>
-      <td><strong>${ipEsc(m.project)}</strong> · ${ipEsc(m.version)}${m.stage === 'draft' ? ' <span class="badge">черновик</span>' : ''}</td>
+      <td><strong>${ipEsc(m.project)}</strong> · ${ipEsc(m.version)}${m.stage === 'draft' ? ' <span class="badge">черновик</span>' : ''}${m.order_id ? ` <span class="fp-note">заказ №${m.order_id}</span>` : ''}</td>
+      <td style="white-space:nowrap">${ipEsc(m.method_version || 'до 1.0')}${m.outdated ? `<br><span class="badge badge-gray" title="Текущая версия метода ${ipEsc(p.fama_method || '')}. Пересборка — только по вашему решению.">старая версия</span>` : ''}</td>
       <td><strong>${m.fama_index}%</strong><br><span class="fp-note">${ipEsc(fact(m, 'index.ext_ci'))}</span></td>
       <td>${ipEsc(fact(m, 'index.brand'))}</td><td>${ipEsc(fact(m, 'index.counter'))}</td>
       <td>${m.n_total}${m.n_ext != null ? ` <span class="fp-note">(внешних ${m.n_ext})</span>` : ''}</td>
@@ -7022,12 +7031,66 @@ async function profNoteDel(eid) {
   PROF.hist = h; renderProfileHistory();
 }
 
-async function profAfter(d) {
+async function profAfter(d, msg) {
   if (!d) return;
   if (d.error) { toast(d.error, true); return; }
   const free = await api('/profiles/free');
   PROF.data = d; if (free && !free.error) PROF.free = free;
-  PROF.hist = null; renderProfile();
+  PROF.hist = null; renderProfile(); if (msg) toast(msg);
+}
+
+// ── Заказ замера FAMA (шаг 5 плана FAMA) ───────────────────────────────────
+const FAMA_STAGES = [['ordered', 'заказан'], ['collecting', 'сбор'], ['draft', 'черновик'], ['review', 'правка'], ['final', 'окончательный']];
+function famaOrdersBlock(p) {
+  const orders = p.fama_orders || [];
+  const open = orders.find(o => o.open);
+  const prm = o => { const x = o.params || {};
+    const ym = v => String(v || '').split('-').reverse().join('.');
+    return `${ipEsc(ym(x.period_from))} – ${ipEsc(ym(x.period_to))} · ${ipEsc((x.languages || []).join(', '))}`
+      + ((x.markets || []).length ? ` · рынки: ${ipEsc(x.markets.join(', '))}` : '')
+      + ((x.leaders || []).length ? ` · первые лица: ${ipEsc(x.leaders.join(', '))}` : '')
+      + (x.level === 'basic' ? ' · базовый' : ' · расширенный'); };
+  let html = '';
+  if (open) {
+    const at = FAMA_STAGES.findIndex(([k]) => k === open.status);
+    html += `<div class="fama-order"><div style="font-weight:600;margin-bottom:6px">Заказ №${open.id} · ${ipEsc(open.status_label)}${open.method_version ? ` · метод ${ipEsc(open.method_version)}` : ''}</div>
+      <div class="fama-stages">${FAMA_STAGES.map(([k, l], i) => `<span class="badge${i < at ? ' badge-green' : i === at ? ' badge-gold' : ' fama-stage-next'}">${i < at ? '✓ ' : ''}${l}</span>`).join(' → ')}</div>
+      <p class="prof-hint" style="margin:6px 0">${prm(open)}${open.note ? '<br>' + ipEsc(open.note) : ''}</p>
+      <button class="btn btn-ghost btn-sm" onclick="profFamaOrderCancel(${open.id})">Отменить заказ</button></div>`;
+  } else {
+    html += `<div id="fama-order-form" style="display:none" class="fama-order">
+      <div class="fama-order-grid">
+        <label>Период с<input type="month" id="fo-from"></label><label>по<input type="month" id="fo-to"></label>
+        <label>Уровень<select id="fo-level"><option value="extended">расширенный</option><option value="basic">базовый</option></select></label>
+        <label class="wide">Языки корпуса<input id="fo-langs" placeholder="русский, английский"></label>
+        <label class="wide">Рынки и страны<input id="fo-markets" placeholder="Россия, Казахстан"></label>
+        <label class="wide">Первые лица<input id="fo-leaders" placeholder="имя и роль, через запятую"></label>
+        <label class="wide">Названия и запросы<input id="fo-queries" placeholder="как ищут компанию"></label>
+        <label class="wide">Заметка для сборщика<input id="fo-note" maxlength="2000"></label>
+      </div>
+      <button class="btn btn-navy btn-sm" onclick="profFamaOrder()">Заказать</button> <button class="btn btn-ghost btn-sm" onclick="$('fama-order-form').style.display='none'">Отмена</button></div>
+      <button class="btn btn-navy btn-sm" id="fama-order-open" onclick="profFamaOrderForm()">Заказать замер FAMA</button>`;
+  }
+  const past = orders.filter(o => !o.open).slice(0, 5);
+  if (past.length) html += `<p class="prof-hint" style="margin:8px 0 0">Прежние заказы: ${past.map(o => `№${o.id} ${ipEsc(o.status_label)} (${fmtDate(o.created_at)}${o.method_version ? ', метод ' + ipEsc(o.method_version) : ''})`).join('; ')}</p>`;
+  return `<div style="margin:0 0 14px">${html}</div>`;
+}
+function profFamaOrderForm() {
+  const now = new Date(), y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0');
+  $('fo-to').value = `${y}-${m}`; $('fo-from').value = `${y - 2}-${m}`;
+  const last = ((PROF.data.fama_orders || [])[0] || {}).params;
+  if (last) { $('fo-langs').value = (last.languages || []).join(', '); $('fo-markets').value = (last.markets || []).join(', ');
+    $('fo-leaders').value = (last.leaders || []).join(', '); $('fo-queries').value = (last.queries || []).join(', '); }
+  $('fama-order-form').style.display = ''; $('fama-order-open').style.display = 'none'; $('fo-langs').focus();
+}
+async function profFamaOrder() {
+  const body = { period_from: $('fo-from').value, period_to: $('fo-to').value, level: $('fo-level').value,
+    languages: $('fo-langs').value, markets: $('fo-markets').value, leaders: $('fo-leaders').value, queries: $('fo-queries').value, note: $('fo-note').value };
+  profAfter(await api(`/profiles/${PROF.id}/fama-orders`, { method: 'POST', body }), 'Замер FAMA заказан: сборщик увидит его на Mac');
+}
+async function profFamaOrderCancel(oid) {
+  if (!confirm(`Отменить заказ замера FAMA №${oid}? Уже сданные замеры останутся в профиле.`)) return;
+  profAfter(await api(`/profiles/${PROF.id}/fama-orders/${oid}`, { method: 'PATCH', body: { status: 'cancelled' } }), 'Заказ отменён');
 }
 
 async function profFamaPdf(mid) {
